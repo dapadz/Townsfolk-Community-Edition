@@ -1,0 +1,28 @@
+{
+  "multipart": [
+    {"when":{"facing":"north","art":"0"},"apply":{"model":"townsfolk:block/poster_0"}},
+    {"when":{"facing":"east","art":"0"},"apply":{"model":"townsfolk:block/poster_0","y":90}},
+    {"when":{"facing":"south","art":"0"},"apply":{"model":"townsfolk:block/poster_0","y":180}},
+    {"when":{"facing":"west","art":"0"},"apply":{"model":"townsfolk:block/poster_0","y":270}},
+    {"when":{"facing":"north","art":"1"},"apply":{"model":"townsfolk:block/poster_1"}},
+    {"when":{"facing":"east","art":"1"},"apply":{"model":"townsfolk:block/poster_1","y":90}},
+    {"when":{"facing":"south","art":"1"},"apply":{"model":"townsfolk:block/poster_1","y":180}},
+    {"when":{"facing":"west","art":"1"},"apply":{"model":"townsfolk:block/poster_1","y":270}},
+    {"when":{"facing":"north","art":"2"},"apply":[{"model":"townsfolk:block/poster_2"},{"model":"townsfolk:block/poster_2_1"},{"model":"townsfolk:block/poster_2_2"}]},
+    {"when":{"facing":"east","art":"2"},"apply":[{"model":"townsfolk:block/poster_2","y":90},{"model":"townsfolk:block/poster_2_1","y":90},{"model":"townsfolk:block/poster_2_2","y":90}]},
+    {"when":{"facing":"south","art":"2"},"apply":[{"model":"townsfolk:block/poster_2","y":180},{"model":"townsfolk:block/poster_2_1","y":180},{"model":"townsfolk:block/poster_2_2","y":180}]},
+    {"when":{"facing":"west","art":"2"},"apply":[{"model":"townsfolk:block/poster_2","y":270},{"model":"townsfolk:block/poster_2_1","y":270},{"model":"townsfolk:block/poster_2_2","y":270}]},
+    {"when":{"facing":"north","art":"3"},"apply":{"model":"townsfolk:block/poster_3"}},
+    {"when":{"facing":"east","art":"3"},"apply":{"model":"townsfolk:block/poster_3","y":90}},
+    {"when":{"facing":"south","art":"3"},"apply":{"model":"townsfolk:block/poster_3","y":180}},
+    {"when":{"facing":"west","art":"3"},"apply":{"model":"townsfolk:block/poster_3","y":270}},
+    {"when":{"facing":"north","art":"4"},"apply":{"model":"townsfolk:block/poster_4"}},
+    {"when":{"facing":"east","art":"4"},"apply":{"model":"townsfolk:block/poster_4","y":90}},
+    {"when":{"facing":"south","art":"4"},"apply":{"model":"townsfolk:block/poster_4","y":180}},
+    {"when":{"facing":"west","art":"4"},"apply":{"model":"townsfolk:block/poster_4","y":270}},
+    {"when":{"facing":"north","art":"5"},"apply":[{"model":"townsfolk:block/poster_5"},{"model":"townsfolk:block/poster_5_1"},{"model":"townsfolk:block/poster_5_2"}]},
+    {"when":{"facing":"east","art":"5"},"apply":[{"model":"townsfolk:block/poster_5","y":90},{"model":"townsfolk:block/poster_5_1","y":90},{"model":"townsfolk:block/poster_5_2","y":90}]},
+    {"when":{"facing":"south","art":"5"},"apply":[{"model":"townsfolk:block/poster_5","y":180},{"model":"townsfolk:block/poster_5_1","y":180},{"model":"townsfolk:block/poster_5_2","y":180}]},
+    {"when":{"facing":"west","art":"5"},"apply":[{"model":"townsfolk:block/poster_5","y":270},{"model":"townsfolk:block/poster_5_1","y":270},{"model":"townsfolk:block/poster_5_2","y":270}]}
+  ]
+}

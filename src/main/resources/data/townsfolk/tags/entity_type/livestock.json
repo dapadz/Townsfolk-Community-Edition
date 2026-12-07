@@ -1,0 +1,16 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:cow",
+    "minecraft:sheep",
+    "minecraft:pig",
+    "minecraft:chicken",
+    "minecraft:rabbit",
+    "minecraft:mooshroom",
+    "minecraft:goat",
+    {
+      "id": "#c:livestock",
+      "required": false
+    }
+  ]
+}

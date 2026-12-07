@@ -1,0 +1,147 @@
+name: Build and release Townsfolk Community Edition
+on:
+  push:
+    branches: ['**']
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: verify-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref_type != 'tag' }}
+
+jobs:
+  verify:
+    if: github.event_name != 'push' || !github.event.deleted
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Package and unit tests
+            tasks: build javadoc reviewSources
+          - name: NeoForge GameTest
+            tasks: runGameTestServer
+    name: ${{ matrix.name }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+          fetch-depth: ${{ github.ref_type == 'tag' && '0' || '1' }}
+      - name: Require the tagged commit to be on main
+        if: github.ref_type == 'tag'
+        run: git merge-base --is-ancestor HEAD origin/main
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5.7.0
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+      - name: Verify the player reference and release tooling
+        if: matrix.tasks != 'runGameTestServer'
+        run: |
+          python3 -B tools/generate_reference.py --check
+          python3 -B -m unittest discover -s tools -p 'test_*.py'
+      - name: Verify the checkout
+        run: ./gradlew --no-daemon --stacktrace --warning-mode all ${{ matrix.tasks }}
+      - name: Check packaged metadata, test separation and source archive
+        if: matrix.tasks != 'runGameTestServer'
+        run: |
+          version=$(sed -n 's/^mod_version=//p' gradle.properties)
+          minecraft=$(sed -n 's/^minecraft_version=//p' gradle.properties)
+          jar="build/libs/townsfolk-ce-$version-mc$minecraft-neoforge.jar"
+          unzip -p "$jar" META-INF/neoforge.mods.toml | grep -Fx 'displayName="Townsfolk Community Edition"'
+          unzip -p "$jar" META-INF/neoforge.mods.toml | grep -Fx 'modId="townsfolk"'
+          sources="build/distributions/townsfolk-ce-$version-review-sources.zip"
+          unzip -p "$jar" META-INF/neoforge.mods.toml | grep -Fx "version=\"$version\""
+          if jar tf "$jar" | grep -E '(GameTests?\.class|/gametest/|^townsfolk-7\.1.jar$)'; then exit 1; fi
+          unzip -tq "$sources"
+          unzip -Z1 "$sources" | grep -v '/$' > build/review-files.txt
+          for file in .gitignore .gitattributes LICENSE NOTICE README.md README_RU.md CHANGELOG.md CHANGELOG.ru.md tools/prepare_release.py docs/README.md docs/README.ru.md gradlew gradle/wrapper/gradle-wrapper.jar; do
+            grep -Fxq "$file" build/review-files.txt
+          done
+          if grep -Ev '^gradle/wrapper/gradle-wrapper\.jar$' build/review-files.txt |
+            grep -E '(^|/)(\.git|\.idea|\.recovery|build|run|saves|logs)/|\.(jar|class|log|zip)$'; then exit 1; fi
+          diff -u <(git ls-files src docs | sort) <(grep -E '^(src|docs)/' build/review-files.txt | sort)
+      - name: Prepare the release and preview its description
+        if: matrix.tasks != 'runGameTestServer'
+        shell: bash
+        run: |
+          args=()
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then args+=(--tag "$GITHUB_REF_NAME"); fi
+          python3 -B tools/prepare_release.py "${args[@]}"
+          cat build/release/title.txt build/release/notes.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Save the tested JAR, checksum and release notes
+        if: matrix.tasks != 'runGameTestServer' && (github.ref_type == 'tag' || github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch')
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-candidate
+          path: build/release/
+          if-no-files-found: error
+          retention-days: 7
+          overwrite: true
+      - name: Retain failure reports
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: reports-${{ strategy.job-index }}
+          path: |
+            build/reports/tests
+            build/gametest-run/logs/latest.log
+          if-no-files-found: ignore
+          retention-days: 7
+
+  publish:
+    name: Publish GitHub Release
+    needs: verify
+    if: github.event_name == 'push' && github.ref_type == 'tag' && startsWith(github.ref, 'refs/tags/v') && github.event.created && !github.event.deleted
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-candidate
+          path: release
+      - name: Publish the verified build for the existing tag
+        working-directory: release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          shopt -s nullglob
+          jars=(townsfolk-ce-*.jar)
+          if [[ ${#jars[@]} != 1 || ! -s title.txt || ! -s notes.md ]]; then
+            echo "::error::Expected one mod JAR, a title and release notes."
+            exit 1
+          fi
+          jar="${jars[0]}"
+          if [[ "$jar" != "townsfolk-ce-${GITHUB_REF_NAME#v}-mc"*-neoforge.jar ]] ||
+             ! sha256sum "$jar" | cmp - "$jar.sha256"; then
+            echo "::error::Release JAR does not match the tag or checksum."
+            exit 1
+          fi
+          current=$(gh api "repos/$GITHUB_REPOSITORY/commits/refs/tags/$GITHUB_REF_NAME" --jq .sha)
+          if [[ "$current" != "$GITHUB_SHA" ]]; then
+            echo "::error::The tag has moved since this build started."
+            exit 1
+          fi
+          if existing=$(gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --json isDraft,assets); then
+            if jq -e --arg jar "$jar" '
+              [.assets[] | select(.state == "uploaded" and .size > 0) | .name] as $files |
+              .isDraft == false and ([$jar, ($jar + ".sha256")] - $files == [])
+            ' <<< "$existing" >/dev/null; then
+              echo "Release $GITHUB_REF_NAME is already published with both assets."
+              exit 0
+            fi
+            echo "::error::Existing release is a draft or has missing assets. Inspect it before retrying."
+            exit 1
+          fi
+          flags=()
+          if [[ "$GITHUB_REF_NAME" == *-* ]]; then flags+=(--prerelease --latest=false); fi
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --title "$(cat title.txt)" --notes-file notes.md "${flags[@]}" "$jar" "$jar.sha256"

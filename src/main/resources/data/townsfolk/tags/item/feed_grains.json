@@ -1,0 +1,14 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:wheat",
+    {
+      "id": "farm_and_charm:oat",
+      "required": false
+    },
+    {
+      "id": "farm_and_charm:barley",
+      "required": false
+    }
+  ]
+}

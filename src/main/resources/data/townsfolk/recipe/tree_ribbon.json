@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    { "item": "minecraft:string" },
+    { "item": "minecraft:red_dye" }
+  ],
+  "result": {
+    "id": "townsfolk:tree_ribbon",
+    "count": 2
+  }
+}

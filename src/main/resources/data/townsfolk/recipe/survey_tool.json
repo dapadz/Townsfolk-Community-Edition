@@ -1,0 +1,5 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [{"item": "minecraft:compass"}, {"item": "minecraft:stick"}],
+  "result": {"id": "townsfolk:survey_tool"}
+}

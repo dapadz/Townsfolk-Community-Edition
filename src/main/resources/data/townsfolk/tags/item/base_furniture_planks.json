@@ -1,0 +1,10 @@
+{
+  "replace": false,
+  "values": [
+    "#minecraft:planks"
+  ],
+  "remove": [
+    "minecraft:spruce_planks",
+    "minecraft:dark_oak_planks"
+  ]
+}

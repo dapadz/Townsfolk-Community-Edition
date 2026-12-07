@@ -1,0 +1,13 @@
+{
+  "replace": false,
+  "values": [
+    "townsfolk:mixed_feed",
+    "#minecraft:cow_food",
+    "#minecraft:sheep_food",
+    "#minecraft:pig_food",
+    "#minecraft:rabbit_food",
+    "#minecraft:goat_food",
+    "#minecraft:chicken_food",
+    "#minecraft:horse_food"
+  ]
+}

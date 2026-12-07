@@ -1,0 +1,13 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "minecraft:block/oak_planks",
+    "joinery": "townsfolk:block/furniture/oak",
+    "paint": "townsfolk:block/furniture/paint"
+  },
+  "elements": [
+    {"from":[13,13.38,7.65],"to":[16,13.95,8.35],"faces":{"west":{"texture":"#paint","uv":[12.4781,0.1281,12.5219,0.1637]},"east":{"texture":"#paint","uv":[12.4781,0.1281,12.5219,0.1637]},"down":{"texture":"#paint","uv":[12.8125,0.4781,13,0.5219]},"up":{"texture":"#paint","uv":[12.8125,0.4781,13,0.5219]},"north":{"texture":"#paint","uv":[12,0.1281,12.1875,0.1637]},"south":{"texture":"#paint","uv":[12.8125,0.1281,13,0.1637]}}},
+    {"from":[0,13.38,7.65],"to":[3,13.95,8.35],"faces":{"west":{"texture":"#paint","uv":[12.4781,0.1281,12.5219,0.1637]},"east":{"texture":"#paint","uv":[12.4781,0.1281,12.5219,0.1637]},"down":{"texture":"#paint","uv":[12,0.4781,12.1875,0.5219]},"up":{"texture":"#paint","uv":[12,0.4781,12.1875,0.5219]},"north":{"texture":"#paint","uv":[12.8125,0.1281,13,0.1637]},"south":{"texture":"#paint","uv":[12,0.1281,12.1875,0.1637]}}},
+    {"from":[3,13.04,7.65],"to":[13,13.61,8.35],"faces":{"west":{"texture":"#paint","uv":[12.4781,0.1494,12.5219,0.185]},"east":{"texture":"#paint","uv":[12.4781,0.1494,12.5219,0.185]},"down":{"texture":"#paint","uv":[12.1875,0.4781,12.8125,0.5219]},"up":{"texture":"#paint","uv":[12.1875,0.4781,12.8125,0.5219]},"north":{"texture":"#paint","uv":[12.1875,0.1494,12.8125,0.185]},"south":{"texture":"#paint","uv":[12.1875,0.1494,12.8125,0.185]}}}
+  ]
+}

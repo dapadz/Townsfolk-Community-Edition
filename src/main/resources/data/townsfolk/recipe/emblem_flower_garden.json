@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "minecraft:item_frame"
+    },
+    {
+      "item": "townsfolk:flower_seeds"
+    }
+  ],
+  "result": {
+    "id": "townsfolk:emblem_flower_garden",
+    "count": 1
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "minecraft:item_frame"
+    },
+    {
+      "item": "townsfolk:hops"
+    }
+  ],
+  "result": {
+    "id": "townsfolk:emblem_brewery",
+    "count": 1
+  }
+}

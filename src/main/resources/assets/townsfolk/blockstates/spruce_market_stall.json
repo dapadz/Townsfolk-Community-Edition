@@ -1,0 +1,28 @@
+{
+  "multipart": [
+    {"when":{"facing":"north"},"apply":{"model":"townsfolk:block/spruce_market_stall"}},
+    {"when":{"facing":"east"},"apply":{"model":"townsfolk:block/spruce_market_stall","y":90}},
+    {"when":{"facing":"south"},"apply":{"model":"townsfolk:block/spruce_market_stall","y":180}},
+    {"when":{"facing":"west"},"apply":{"model":"townsfolk:block/spruce_market_stall","y":270}},
+    {"when":{"facing":"north","display":"produce"},"apply":{"model":"townsfolk:block/counter/produce"}},
+    {"when":{"facing":"east","display":"produce"},"apply":{"model":"townsfolk:block/counter/produce","y":90}},
+    {"when":{"facing":"south","display":"produce"},"apply":{"model":"townsfolk:block/counter/produce","y":180}},
+    {"when":{"facing":"west","display":"produce"},"apply":{"model":"townsfolk:block/counter/produce","y":270}},
+    {"when":{"facing":"north","display":"bread"},"apply":{"model":"townsfolk:block/counter/bread"}},
+    {"when":{"facing":"east","display":"bread"},"apply":{"model":"townsfolk:block/counter/bread","y":90}},
+    {"when":{"facing":"south","display":"bread"},"apply":{"model":"townsfolk:block/counter/bread","y":180}},
+    {"when":{"facing":"west","display":"bread"},"apply":{"model":"townsfolk:block/counter/bread","y":270}},
+    {"when":{"facing":"north","display":"drinks"},"apply":{"model":"townsfolk:block/counter/drinks"}},
+    {"when":{"facing":"east","display":"drinks"},"apply":{"model":"townsfolk:block/counter/drinks","y":90}},
+    {"when":{"facing":"south","display":"drinks"},"apply":{"model":"townsfolk:block/counter/drinks","y":180}},
+    {"when":{"facing":"west","display":"drinks"},"apply":{"model":"townsfolk:block/counter/drinks","y":270}},
+    {"when":{"facing":"north","display":"empty"},"apply":{"model":"townsfolk:block/counter/empty"}},
+    {"when":{"facing":"east","display":"empty"},"apply":{"model":"townsfolk:block/counter/empty","y":90}},
+    {"when":{"facing":"south","display":"empty"},"apply":{"model":"townsfolk:block/counter/empty","y":180}},
+    {"when":{"facing":"west","display":"empty"},"apply":{"model":"townsfolk:block/counter/empty","y":270}},
+    {"when":{"facing":"north","display":"goods"},"apply":{"model":"townsfolk:block/counter/goods"}},
+    {"when":{"facing":"east","display":"goods"},"apply":{"model":"townsfolk:block/counter/goods","y":90}},
+    {"when":{"facing":"south","display":"goods"},"apply":{"model":"townsfolk:block/counter/goods","y":180}},
+    {"when":{"facing":"west","display":"goods"},"apply":{"model":"townsfolk:block/counter/goods","y":270}}
+  ]
+}

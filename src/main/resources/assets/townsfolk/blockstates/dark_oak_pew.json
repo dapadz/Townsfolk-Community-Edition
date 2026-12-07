@@ -1,0 +1,8 @@
+{
+  "variants": {
+    "facing=north": { "model": "townsfolk:block/dark_oak_pew" },
+    "facing=east": { "model": "townsfolk:block/dark_oak_pew", "y": 90 },
+    "facing=south": { "model": "townsfolk:block/dark_oak_pew", "y": 180 },
+    "facing=west": { "model": "townsfolk:block/dark_oak_pew", "y": 270 }
+  }
+}

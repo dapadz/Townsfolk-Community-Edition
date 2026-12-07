@@ -1,0 +1,8 @@
+{
+  "replace": false,
+  "values": [
+    "townsfolk:gravestone",
+    "townsfolk:jail_door",
+    "townsfolk:millstone"
+  ]
+}

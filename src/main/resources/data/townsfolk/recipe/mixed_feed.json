@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "tag": "townsfolk:feed_grains"
+    },
+    {
+      "tag": "townsfolk:feed_grains"
+    },
+    {
+      "item": "minecraft:carrot"
+    }
+  ],
+  "result": {
+    "id": "townsfolk:mixed_feed",
+    "count": 4
+  }
+}

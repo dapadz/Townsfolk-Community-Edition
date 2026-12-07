@@ -1,0 +1,27 @@
+modLoader="javafml"
+loaderVersion="[4,)"
+license="All Rights Reserved"
+
+[[mods]]
+modId="townsfolk"
+version="${mod_version}"
+displayName="Townsfolk Community Edition"
+authors="Eli"
+description='''The City Watch · Unofficial edition based on a decompilation of Eli's Townsfolk.
+Mark buildings with emblems, hire workers through the mayor and follow the lives
+of individual residents. Manage homes, public services, the treasury and the town
+watch through the village book. Includes English and Russian translations.'''
+
+[[dependencies.townsfolk]]
+modId="neoforge"
+type="required"
+versionRange="[21.1.0,)"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.townsfolk]]
+modId="minecraft"
+type="required"
+versionRange="[${minecraft_version},1.21.2)"
+ordering="NONE"
+side="BOTH"

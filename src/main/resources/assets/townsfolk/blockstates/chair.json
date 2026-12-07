@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "townsfolk:block/chair"
+    },
+    "facing=east": {
+      "model": "townsfolk:block/chair",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "townsfolk:block/chair",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "townsfolk:block/chair",
+      "y": 270
+    }
+  }
+}

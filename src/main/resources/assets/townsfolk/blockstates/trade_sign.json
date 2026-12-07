@@ -1,0 +1,364 @@
+{
+  "variants": {
+    "facing=north,trade=0,village=false": {
+      "model": "townsfolk:block/trade_sign_0"
+    },
+    "facing=north,trade=0,village=true": {
+      "model": "townsfolk:block/trade_sign_0"
+    },
+    "facing=east,trade=0,village=false": {
+      "model": "townsfolk:block/trade_sign_0",
+      "y": 90
+    },
+    "facing=east,trade=0,village=true": {
+      "model": "townsfolk:block/trade_sign_0",
+      "y": 90
+    },
+    "facing=south,trade=0,village=false": {
+      "model": "townsfolk:block/trade_sign_0",
+      "y": 180
+    },
+    "facing=south,trade=0,village=true": {
+      "model": "townsfolk:block/trade_sign_0",
+      "y": 180
+    },
+    "facing=west,trade=0,village=false": {
+      "model": "townsfolk:block/trade_sign_0",
+      "y": 270
+    },
+    "facing=west,trade=0,village=true": {
+      "model": "townsfolk:block/trade_sign_0",
+      "y": 270
+    },
+    "facing=north,trade=1,village=false": {
+      "model": "townsfolk:block/trade_sign_1"
+    },
+    "facing=north,trade=1,village=true": {
+      "model": "townsfolk:block/trade_sign_1"
+    },
+    "facing=east,trade=1,village=false": {
+      "model": "townsfolk:block/trade_sign_1",
+      "y": 90
+    },
+    "facing=east,trade=1,village=true": {
+      "model": "townsfolk:block/trade_sign_1",
+      "y": 90
+    },
+    "facing=south,trade=1,village=false": {
+      "model": "townsfolk:block/trade_sign_1",
+      "y": 180
+    },
+    "facing=south,trade=1,village=true": {
+      "model": "townsfolk:block/trade_sign_1",
+      "y": 180
+    },
+    "facing=west,trade=1,village=false": {
+      "model": "townsfolk:block/trade_sign_1",
+      "y": 270
+    },
+    "facing=west,trade=1,village=true": {
+      "model": "townsfolk:block/trade_sign_1",
+      "y": 270
+    },
+    "facing=north,trade=2,village=false": {
+      "model": "townsfolk:block/trade_sign_2"
+    },
+    "facing=north,trade=2,village=true": {
+      "model": "townsfolk:block/trade_sign_2"
+    },
+    "facing=east,trade=2,village=false": {
+      "model": "townsfolk:block/trade_sign_2",
+      "y": 90
+    },
+    "facing=east,trade=2,village=true": {
+      "model": "townsfolk:block/trade_sign_2",
+      "y": 90
+    },
+    "facing=south,trade=2,village=false": {
+      "model": "townsfolk:block/trade_sign_2",
+      "y": 180
+    },
+    "facing=south,trade=2,village=true": {
+      "model": "townsfolk:block/trade_sign_2",
+      "y": 180
+    },
+    "facing=west,trade=2,village=false": {
+      "model": "townsfolk:block/trade_sign_2",
+      "y": 270
+    },
+    "facing=west,trade=2,village=true": {
+      "model": "townsfolk:block/trade_sign_2",
+      "y": 270
+    },
+    "facing=north,trade=3,village=false": {
+      "model": "townsfolk:block/trade_sign_3"
+    },
+    "facing=north,trade=3,village=true": {
+      "model": "townsfolk:block/trade_sign_3"
+    },
+    "facing=east,trade=3,village=false": {
+      "model": "townsfolk:block/trade_sign_3",
+      "y": 90
+    },
+    "facing=east,trade=3,village=true": {
+      "model": "townsfolk:block/trade_sign_3",
+      "y": 90
+    },
+    "facing=south,trade=3,village=false": {
+      "model": "townsfolk:block/trade_sign_3",
+      "y": 180
+    },
+    "facing=south,trade=3,village=true": {
+      "model": "townsfolk:block/trade_sign_3",
+      "y": 180
+    },
+    "facing=west,trade=3,village=false": {
+      "model": "townsfolk:block/trade_sign_3",
+      "y": 270
+    },
+    "facing=west,trade=3,village=true": {
+      "model": "townsfolk:block/trade_sign_3",
+      "y": 270
+    },
+    "facing=north,trade=4,village=false": {
+      "model": "townsfolk:block/trade_sign_4"
+    },
+    "facing=north,trade=4,village=true": {
+      "model": "townsfolk:block/trade_sign_4"
+    },
+    "facing=east,trade=4,village=false": {
+      "model": "townsfolk:block/trade_sign_4",
+      "y": 90
+    },
+    "facing=east,trade=4,village=true": {
+      "model": "townsfolk:block/trade_sign_4",
+      "y": 90
+    },
+    "facing=south,trade=4,village=false": {
+      "model": "townsfolk:block/trade_sign_4",
+      "y": 180
+    },
+    "facing=south,trade=4,village=true": {
+      "model": "townsfolk:block/trade_sign_4",
+      "y": 180
+    },
+    "facing=west,trade=4,village=false": {
+      "model": "townsfolk:block/trade_sign_4",
+      "y": 270
+    },
+    "facing=west,trade=4,village=true": {
+      "model": "townsfolk:block/trade_sign_4",
+      "y": 270
+    },
+    "facing=north,trade=5,village=false": {
+      "model": "townsfolk:block/trade_sign_5"
+    },
+    "facing=north,trade=5,village=true": {
+      "model": "townsfolk:block/trade_sign_5"
+    },
+    "facing=east,trade=5,village=false": {
+      "model": "townsfolk:block/trade_sign_5",
+      "y": 90
+    },
+    "facing=east,trade=5,village=true": {
+      "model": "townsfolk:block/trade_sign_5",
+      "y": 90
+    },
+    "facing=south,trade=5,village=false": {
+      "model": "townsfolk:block/trade_sign_5",
+      "y": 180
+    },
+    "facing=south,trade=5,village=true": {
+      "model": "townsfolk:block/trade_sign_5",
+      "y": 180
+    },
+    "facing=west,trade=5,village=false": {
+      "model": "townsfolk:block/trade_sign_5",
+      "y": 270
+    },
+    "facing=west,trade=5,village=true": {
+      "model": "townsfolk:block/trade_sign_5",
+      "y": 270
+    },
+    "facing=north,trade=6,village=false": {
+      "model": "townsfolk:block/trade_sign_6"
+    },
+    "facing=north,trade=6,village=true": {
+      "model": "townsfolk:block/trade_sign_6"
+    },
+    "facing=east,trade=6,village=false": {
+      "model": "townsfolk:block/trade_sign_6",
+      "y": 90
+    },
+    "facing=east,trade=6,village=true": {
+      "model": "townsfolk:block/trade_sign_6",
+      "y": 90
+    },
+    "facing=south,trade=6,village=false": {
+      "model": "townsfolk:block/trade_sign_6",
+      "y": 180
+    },
+    "facing=south,trade=6,village=true": {
+      "model": "townsfolk:block/trade_sign_6",
+      "y": 180
+    },
+    "facing=west,trade=6,village=false": {
+      "model": "townsfolk:block/trade_sign_6",
+      "y": 270
+    },
+    "facing=west,trade=6,village=true": {
+      "model": "townsfolk:block/trade_sign_6",
+      "y": 270
+    },
+    "facing=north,trade=7,village=false": {
+      "model": "townsfolk:block/trade_sign_7"
+    },
+    "facing=north,trade=7,village=true": {
+      "model": "townsfolk:block/trade_sign_7"
+    },
+    "facing=east,trade=7,village=false": {
+      "model": "townsfolk:block/trade_sign_7",
+      "y": 90
+    },
+    "facing=east,trade=7,village=true": {
+      "model": "townsfolk:block/trade_sign_7",
+      "y": 90
+    },
+    "facing=south,trade=7,village=false": {
+      "model": "townsfolk:block/trade_sign_7",
+      "y": 180
+    },
+    "facing=south,trade=7,village=true": {
+      "model": "townsfolk:block/trade_sign_7",
+      "y": 180
+    },
+    "facing=west,trade=7,village=false": {
+      "model": "townsfolk:block/trade_sign_7",
+      "y": 270
+    },
+    "facing=west,trade=7,village=true": {
+      "model": "townsfolk:block/trade_sign_7",
+      "y": 270
+    },
+    "facing=north,trade=8,village=false": {
+      "model": "townsfolk:block/trade_sign_8"
+    },
+    "facing=north,trade=8,village=true": {
+      "model": "townsfolk:block/trade_sign_8"
+    },
+    "facing=east,trade=8,village=false": {
+      "model": "townsfolk:block/trade_sign_8",
+      "y": 90
+    },
+    "facing=east,trade=8,village=true": {
+      "model": "townsfolk:block/trade_sign_8",
+      "y": 90
+    },
+    "facing=south,trade=8,village=false": {
+      "model": "townsfolk:block/trade_sign_8",
+      "y": 180
+    },
+    "facing=south,trade=8,village=true": {
+      "model": "townsfolk:block/trade_sign_8",
+      "y": 180
+    },
+    "facing=west,trade=8,village=false": {
+      "model": "townsfolk:block/trade_sign_8",
+      "y": 270
+    },
+    "facing=west,trade=8,village=true": {
+      "model": "townsfolk:block/trade_sign_8",
+      "y": 270
+    },
+    "facing=north,trade=9,village=false": {
+      "model": "townsfolk:block/trade_sign_9"
+    },
+    "facing=north,trade=9,village=true": {
+      "model": "townsfolk:block/trade_sign_9"
+    },
+    "facing=east,trade=9,village=false": {
+      "model": "townsfolk:block/trade_sign_9",
+      "y": 90
+    },
+    "facing=east,trade=9,village=true": {
+      "model": "townsfolk:block/trade_sign_9",
+      "y": 90
+    },
+    "facing=south,trade=9,village=false": {
+      "model": "townsfolk:block/trade_sign_9",
+      "y": 180
+    },
+    "facing=south,trade=9,village=true": {
+      "model": "townsfolk:block/trade_sign_9",
+      "y": 180
+    },
+    "facing=west,trade=9,village=false": {
+      "model": "townsfolk:block/trade_sign_9",
+      "y": 270
+    },
+    "facing=west,trade=9,village=true": {
+      "model": "townsfolk:block/trade_sign_9",
+      "y": 270
+    },
+    "facing=north,trade=10,village=false": {
+      "model": "townsfolk:block/trade_sign_10"
+    },
+    "facing=north,trade=10,village=true": {
+      "model": "townsfolk:block/trade_sign_10"
+    },
+    "facing=east,trade=10,village=false": {
+      "model": "townsfolk:block/trade_sign_10",
+      "y": 90
+    },
+    "facing=east,trade=10,village=true": {
+      "model": "townsfolk:block/trade_sign_10",
+      "y": 90
+    },
+    "facing=south,trade=10,village=false": {
+      "model": "townsfolk:block/trade_sign_10",
+      "y": 180
+    },
+    "facing=south,trade=10,village=true": {
+      "model": "townsfolk:block/trade_sign_10",
+      "y": 180
+    },
+    "facing=west,trade=10,village=false": {
+      "model": "townsfolk:block/trade_sign_10",
+      "y": 270
+    },
+    "facing=west,trade=10,village=true": {
+      "model": "townsfolk:block/trade_sign_10",
+      "y": 270
+    },
+    "facing=north,trade=11,village=false": {
+      "model": "townsfolk:block/trade_sign_11"
+    },
+    "facing=north,trade=11,village=true": {
+      "model": "townsfolk:block/trade_sign_11"
+    },
+    "facing=east,trade=11,village=false": {
+      "model": "townsfolk:block/trade_sign_11",
+      "y": 90
+    },
+    "facing=east,trade=11,village=true": {
+      "model": "townsfolk:block/trade_sign_11",
+      "y": 90
+    },
+    "facing=south,trade=11,village=false": {
+      "model": "townsfolk:block/trade_sign_11",
+      "y": 180
+    },
+    "facing=south,trade=11,village=true": {
+      "model": "townsfolk:block/trade_sign_11",
+      "y": 180
+    },
+    "facing=west,trade=11,village=false": {
+      "model": "townsfolk:block/trade_sign_11",
+      "y": 270
+    },
+    "facing=west,trade=11,village=true": {
+      "model": "townsfolk:block/trade_sign_11",
+      "y": 270
+    }
+  }
+}

@@ -1,0 +1,68 @@
+{
+  "variants": {
+    "facing=north,care=0": {
+      "model": "townsfolk:block/grave_bed_0",
+      "y": 0
+    },
+    "facing=east,care=0": {
+      "model": "townsfolk:block/grave_bed_0",
+      "y": 90
+    },
+    "facing=south,care=0": {
+      "model": "townsfolk:block/grave_bed_0",
+      "y": 180
+    },
+    "facing=west,care=0": {
+      "model": "townsfolk:block/grave_bed_0",
+      "y": 270
+    },
+    "facing=north,care=1": {
+      "model": "townsfolk:block/grave_bed_1",
+      "y": 0
+    },
+    "facing=east,care=1": {
+      "model": "townsfolk:block/grave_bed_1",
+      "y": 90
+    },
+    "facing=south,care=1": {
+      "model": "townsfolk:block/grave_bed_1",
+      "y": 180
+    },
+    "facing=west,care=1": {
+      "model": "townsfolk:block/grave_bed_1",
+      "y": 270
+    },
+    "facing=north,care=2": {
+      "model": "townsfolk:block/grave_bed_2",
+      "y": 0
+    },
+    "facing=east,care=2": {
+      "model": "townsfolk:block/grave_bed_2",
+      "y": 90
+    },
+    "facing=south,care=2": {
+      "model": "townsfolk:block/grave_bed_2",
+      "y": 180
+    },
+    "facing=west,care=2": {
+      "model": "townsfolk:block/grave_bed_2",
+      "y": 270
+    },
+    "facing=north,care=3": {
+      "model": "townsfolk:block/grave_bed_3",
+      "y": 0
+    },
+    "facing=east,care=3": {
+      "model": "townsfolk:block/grave_bed_3",
+      "y": 90
+    },
+    "facing=south,care=3": {
+      "model": "townsfolk:block/grave_bed_3",
+      "y": 180
+    },
+    "facing=west,care=3": {
+      "model": "townsfolk:block/grave_bed_3",
+      "y": 270
+    }
+  }
+}

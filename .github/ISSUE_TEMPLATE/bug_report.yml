@@ -1,0 +1,38 @@
+name: Bug report
+description: Report a problem in English or Russian. Можно писать по-русски.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please include enough information to reproduce the bug in a test world.
+        Укажите версии, шаги для повторения, ожидаемый и фактический результат.
+        Перед отправкой удалите из логов личные данные, токены, адреса и пути к файлам.
+  - type: input
+    id: versions
+    attributes:
+      label: Townsfolk, Minecraft, NeoForge and Java versions
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Steps to reproduce
+      description: Include the district, buildings, time of day and any relevant job assignments.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What happened and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: World and other mods
+      description: Mention server type, previous save version, simulation distance and whether the area was loaded.
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Screenshots or log excerpts
+      description: Remove names, addresses, tokens and local paths before posting.

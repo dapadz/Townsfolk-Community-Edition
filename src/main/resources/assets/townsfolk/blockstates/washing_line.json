@@ -1,0 +1,20 @@
+{
+  "multipart": [
+    {"when":{"facing":"north","span":"false","hung":"false"},"apply":{"model":"townsfolk:block/washing_line"}},
+    {"when":{"facing":"east","span":"false","hung":"false"},"apply":{"model":"townsfolk:block/washing_line","y":90}},
+    {"when":{"facing":"south","span":"false","hung":"false"},"apply":{"model":"townsfolk:block/washing_line","y":180}},
+    {"when":{"facing":"west","span":"false","hung":"false"},"apply":{"model":"townsfolk:block/washing_line","y":270}},
+    {"when":{"facing":"north","span":"false","hung":"true"},"apply":[{"model":"townsfolk:block/washing_line_hung"},{"model":"townsfolk:block/washing_line_hung_red"},{"model":"townsfolk:block/washing_line_hung_towel"},{"model":"townsfolk:block/washing_line_hung_socks"}]},
+    {"when":{"facing":"east","span":"false","hung":"true"},"apply":[{"model":"townsfolk:block/washing_line_hung","y":90},{"model":"townsfolk:block/washing_line_hung_red","y":90},{"model":"townsfolk:block/washing_line_hung_towel","y":90},{"model":"townsfolk:block/washing_line_hung_socks","y":90}]},
+    {"when":{"facing":"south","span":"false","hung":"true"},"apply":[{"model":"townsfolk:block/washing_line_hung","y":180},{"model":"townsfolk:block/washing_line_hung_red","y":180},{"model":"townsfolk:block/washing_line_hung_towel","y":180},{"model":"townsfolk:block/washing_line_hung_socks","y":180}]},
+    {"when":{"facing":"west","span":"false","hung":"true"},"apply":[{"model":"townsfolk:block/washing_line_hung","y":270},{"model":"townsfolk:block/washing_line_hung_red","y":270},{"model":"townsfolk:block/washing_line_hung_towel","y":270},{"model":"townsfolk:block/washing_line_hung_socks","y":270}]},
+    {"when":{"facing":"north","span":"true","hung":"false"},"apply":{"model":"townsfolk:block/washing_line_span"}},
+    {"when":{"facing":"east","span":"true","hung":"false"},"apply":{"model":"townsfolk:block/washing_line_span","y":90}},
+    {"when":{"facing":"south","span":"true","hung":"false"},"apply":{"model":"townsfolk:block/washing_line_span","y":180}},
+    {"when":{"facing":"west","span":"true","hung":"false"},"apply":{"model":"townsfolk:block/washing_line_span","y":270}},
+    {"when":{"facing":"north","span":"true","hung":"true"},"apply":[{"model":"townsfolk:block/washing_line_span_hung"},{"model":"townsfolk:block/washing_line_span_hung_red"},{"model":"townsfolk:block/washing_line_span_hung_towel"},{"model":"townsfolk:block/washing_line_span_hung_socks"}]},
+    {"when":{"facing":"east","span":"true","hung":"true"},"apply":[{"model":"townsfolk:block/washing_line_span_hung","y":90},{"model":"townsfolk:block/washing_line_span_hung_red","y":90},{"model":"townsfolk:block/washing_line_span_hung_towel","y":90},{"model":"townsfolk:block/washing_line_span_hung_socks","y":90}]},
+    {"when":{"facing":"south","span":"true","hung":"true"},"apply":[{"model":"townsfolk:block/washing_line_span_hung","y":180},{"model":"townsfolk:block/washing_line_span_hung_red","y":180},{"model":"townsfolk:block/washing_line_span_hung_towel","y":180},{"model":"townsfolk:block/washing_line_span_hung_socks","y":180}]},
+    {"when":{"facing":"west","span":"true","hung":"true"},"apply":[{"model":"townsfolk:block/washing_line_span_hung","y":270},{"model":"townsfolk:block/washing_line_span_hung_red","y":270},{"model":"townsfolk:block/washing_line_span_hung_towel","y":270},{"model":"townsfolk:block/washing_line_span_hung_socks","y":270}]}
+  ]
+}

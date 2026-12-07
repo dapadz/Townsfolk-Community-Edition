@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "townsfolk:cream"
+    },
+    {
+      "item": "townsfolk:cream"
+    }
+  ],
+  "result": {
+    "id": "townsfolk:butter",
+    "count": 2
+  }
+}

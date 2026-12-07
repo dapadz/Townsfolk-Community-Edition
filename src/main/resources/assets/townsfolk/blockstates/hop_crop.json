@@ -1,0 +1,28 @@
+{
+  "variants": {
+    "age=0": {
+      "model": "townsfolk:block/hop_crop_0"
+    },
+    "age=1": {
+      "model": "townsfolk:block/hop_crop_0"
+    },
+    "age=2": {
+      "model": "townsfolk:block/hop_crop_1"
+    },
+    "age=3": {
+      "model": "townsfolk:block/hop_crop_1"
+    },
+    "age=4": {
+      "model": "townsfolk:block/hop_crop_2"
+    },
+    "age=5": {
+      "model": "townsfolk:block/hop_crop_2"
+    },
+    "age=6": {
+      "model": "townsfolk:block/hop_crop_2"
+    },
+    "age=7": {
+      "model": "townsfolk:block/hop_crop_3"
+    }
+  }
+}

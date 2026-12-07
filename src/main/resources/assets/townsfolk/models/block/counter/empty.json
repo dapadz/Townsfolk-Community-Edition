@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "minecraft:block/oak_planks",
+    "joinery": "townsfolk:block/furniture/oak",
+    "paint": "townsfolk:block/furniture/paint"
+  },
+  "elements": [
+    {"from":[6,6,0.85],"to":[10,9,1.55],"faces":{"west":{"texture":"#paint","uv":[8.0531,1.4375,8.0969,1.625]},"east":{"texture":"#paint","uv":[8.9031,1.4375,8.9469,1.625]},"down":{"texture":"#paint","uv":[8.375,1.9031,8.625,1.9469]},"up":{"texture":"#paint","uv":[8.375,1.0531,8.625,1.0969]},"north":{"texture":"#paint","uv":[8.375,1.4375,8.625,1.625]},"south":{"texture":"#paint","uv":[8.375,1.4375,8.625,1.625]}}},
+    {"from":[6.7,7,0.75],"to":[9.3,7.65,0.85],"faces":{"west":{"texture":"#paint","uv":[5.0469,0.5219,5.0531,0.5625]},"east":{"texture":"#paint","uv":[5.9469,0.5219,5.9531,0.5625]},"down":{"texture":"#paint","uv":[5.4188,0.9469,5.5813,0.9531]},"up":{"texture":"#paint","uv":[5.4188,0.0469,5.5813,0.0531]},"north":{"texture":"#paint","uv":[5.4188,0.5219,5.5813,0.5625]}}}
+  ]
+}

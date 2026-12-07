@@ -1,0 +1,215 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev' version '2.0.149'
+    id 'idea'
+    id 'com.diffplug.spotless' version '8.1.0'
+}
+
+group = 'com.eli.townsfolk'
+version = mod_version
+base.archivesName = 'townsfolk-ce'
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    compileOnly 'org.jspecify:jspecify:1.0.0'
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.11.4'
+    testImplementation "net.neoforged:testframework:${project.neo_version}"
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher:1.11.4'
+}
+
+sourceSets {
+    gameTest {
+        compileClasspath += sourceSets.main.output
+        runtimeClasspath += sourceSets.main.output
+    }
+}
+configurations {
+    gameTestImplementation.extendsFrom implementation
+    gameTestRuntimeOnly.extendsFrom runtimeOnly
+}
+
+def gameTestDirectory = file(project.hasProperty('withCompatMods') ? 'build/compat-run' : 'build/gametest-run')
+
+neoForge {
+    version = project.neo_version
+    addModdingDependenciesTo sourceSets.gameTest
+    runs {
+        gameTestServer {
+            type = "gameTestServer"
+            gameDirectory = gameTestDirectory
+            systemProperty 'neoforge.enabledGameTestNamespaces', 'townsfolk'
+        }
+        furniturePreviewClient {
+            client()
+            gameDirectory = file('build/furniture-preview-run')
+            systemProperty 'townsfolk.previewFurniture', 'true'
+            programArguments.addAll('--width', '1600', '--height', '960')
+        }
+        villagePreviewClient {
+            client()
+            gameDirectory = file('build/preview-run')
+            systemProperty 'townsfolk.preview', 'true'
+        }
+        client {
+            client()
+        }
+        watchUiClient {
+            client()
+            gameDirectory = file('build/watch-ui-run')
+            systemProperty 'townsfolk.verifyResidentButtons', 'true'
+            systemProperty 'townsfolk.verifyWatch', 'true'
+            programArguments.addAll('--width', '1440', '--height', '900')
+        }
+        residentUiClient {
+            client()
+            gameDirectory = file('build/resident-ui-run')
+            systemProperty 'townsfolk.verifyResidentButtons', 'true'
+        }
+        surveyUiClient {
+            client()
+            gameDirectory = file('build/survey-ui-run')
+            systemProperty 'townsfolk.verifySurvey', 'true'
+        }
+        validationClient {
+            client()
+            gameDirectory = file('build/client-validation')
+            systemProperty 'townsfolk.assetPreview', 'true'
+            systemProperty 'neoforge.enableGameTest', 'true'
+            systemProperty 'townsfolk.validationScene', 'true'
+            programArguments.addAll('--quickPlaySingleplayer', 'Service validation')
+        }
+        server {
+            server()
+            programArgument '--nogui'
+        }
+    }
+    mods {
+        townsfolk {
+            sourceSet sourceSets.main
+            sourceSet sourceSets.gameTest
+        }
+    }
+    unitTest {
+        enable()
+        testedMod = mods.townsfolk
+    }
+}
+
+// The dedicated test server reads this file before writing defaults on its first start.
+tasks.named('runGameTestServer') {
+    doFirst {
+        gameTestDirectory.mkdirs()
+        new File(gameTestDirectory, 'server.properties').createNewFile()
+    }
+}
+
+// Skip first-launch prompts in the disposable UI worlds. Leave the player's options alone.
+[
+    runWatchUiClient          : ['watch-ui-run', 4],
+    runSurveyUiClient         : ['survey-ui-run', 2],
+    runResidentUiClient       : ['resident-ui-run', 2],
+    runFurniturePreviewClient : ['furniture-preview-run', 0]
+].each { taskName, settings ->
+    def directory = file("build/${settings[0]}")
+    tasks.named(taskName) {
+        doFirst {
+            directory.mkdirs()
+            def options = new File(directory, 'options.txt')
+            if (!options.exists()) {
+                options.text = "version:3955\nonboardAccessibility:false\nlang:ru_ru\nguiScale:${settings[1]}\n"
+            }
+        }
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    // Dependency class files and generated Gradle paths are outside the project's source lint.
+    options.compilerArgs.addAll(['-Xlint:all,-path,-classfile,-processing', '-Werror'])
+}
+
+tasks.named('jar', Jar).configure {
+    archiveClassifier = "mc${minecraft_version}-neoforge"
+    from(projectDir) {
+        include 'LICENSE', 'NOTICE'
+        into 'META-INF'
+    }
+    reproducibleFileOrder = true
+    preserveFileTimestamps = false
+}
+
+tasks.named('processResources', ProcessResources).configure {
+    exclude '**/.DS_Store', '**/*.log'
+    def publishedVersion = project.version.toString()
+    inputs.property('mod_version', publishedVersion)
+    def targetGame = project.minecraft_version
+    inputs.property('minecraft_version', targetGame)
+    filesMatching('META-INF/neoforge.mods.toml') {
+        expand(mod_version: publishedVersion, minecraft_version: targetGame)
+    }
+}
+
+idea.module.downloadSources = true
+
+tasks.named('test', Test).configure {
+    useJUnitPlatform()
+    systemProperty 'townsfolk.projectDir', project.projectDir.absolutePath
+    systemProperty 'townsfolk.jarName', tasks.named('jar', Jar).get().archiveFileName.get()
+    inputs.files(fileTree('docs'), fileTree('.') { include '*.md', '.github/*.md' })
+            .withPropertyName('documentation').withPathSensitivity(PathSensitivity.RELATIVE)
+}
+
+// Isolate the same benchmark scene on either revision.
+if (project.hasProperty("loadOnly")) { sourceSets.gameTest.java.setIncludes(["**/VillageLoadGameTests.java"]) }
+
+
+// Apply one Java style to runtime code, unit tests and the separate GameTest source set.
+spotless {
+    java {
+        target 'src/*/java/**/*.java'
+        googleJavaFormat('1.25.2').aosp()
+        removeUnusedImports()
+        trimTrailingWhitespace()
+        endWithNewline()
+    }
+}
+
+tasks.withType(Javadoc).configureEach {
+    options.encoding = 'UTF-8'
+    options.charSet = 'UTF-8'
+    options.addBooleanOption('Xdoclint:all,-missing', true)
+    options.addBooleanOption('notimestamp', true)
+}
+
+// An allow-list keeps local worlds, recovery inputs, logs and previous binaries out of the review bundle.
+tasks.register('reviewSources', Zip) {
+    group = 'distribution'
+    description = 'Assemble a clean source snapshot for offline review before publication.'
+    archiveClassifier = 'review-sources'
+    includeEmptyDirs = false
+    destinationDirectory = layout.buildDirectory.dir('distributions')
+    from(projectDir) {
+        include 'src/*/java/**/*.java', 'src/*/resources/**'
+        include 'gradle/wrapper/**', 'gradlew.bat', 'gradle.properties', 'build.gradle', 'settings.gradle'
+        include 'docs/**', 'tools/**', 'README*.md', 'CHANGELOG*.md', 'CONTRIBUTING*.md'
+        include '.github/**', '.editorconfig', 'LICENSE', 'NOTICE'
+        exclude '**/.DS_Store', '**/*.log', '**/__pycache__/**', '**/*.pyc', '**/*.class'
+        exclude '**/.env*', '**/*.bak', '**/*.key', '**/*.pem', '**/*.zip', '**/*.hprof'
+        exclude 'src/**/*.jar', 'tools/**/*.jar', 'docs/**/*.jar'
+    }
+    // Gradle filters Git control files from directory trees, even with explicit includes.
+    ['.gitignore', '.gitattributes'].each { name ->
+        def contents = providers.fileContents(layout.projectDirectory.file(name)).asText.get()
+        from(resources.text.fromString(contents).asFile('UTF-8')) {
+            rename { name }
+        }
+    }
+    from('gradlew') { filePermissions { unix('rwxr-xr-x') } }
+    reproducibleFileOrder = true
+    preserveFileTimestamps = false
+}

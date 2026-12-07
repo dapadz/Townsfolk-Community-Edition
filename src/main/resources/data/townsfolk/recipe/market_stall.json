@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "WWW",
+    "P P",
+    "P P"
+  ],
+  "key": {
+    "W": {
+      "tag": "minecraft:wool"
+    },
+    "P": {
+      "tag": "townsfolk:base_furniture_planks"
+    }
+  },
+  "result": {
+    "id": "townsfolk:market_stall",
+    "count": 2
+  }
+}

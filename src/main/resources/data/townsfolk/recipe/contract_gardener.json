@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "minecraft:paper"
+    },
+    {
+      "item": "townsfolk:flower_seeds"
+    }
+  ],
+  "result": {
+    "id": "townsfolk:contract_gardener",
+    "count": 1
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "parent": "townsfolk:block/school_desk",
+  "textures": {
+    "particle": "minecraft:block/dark_oak_planks",
+    "joinery": "townsfolk:block/furniture/dark_oak"
+  }
+}

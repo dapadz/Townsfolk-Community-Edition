@@ -1,0 +1,20 @@
+{
+  "replace": false,
+  "values": [
+    "townsfolk:chair",
+    "townsfolk:school_desk",
+    "townsfolk:mission_board",
+    "townsfolk:market_stall",
+    "townsfolk:washing_line",
+    "townsfolk:trade_sign",
+    "townsfolk:pew",
+    "townsfolk:spruce_chair",
+    "townsfolk:spruce_school_desk",
+    "townsfolk:spruce_pew",
+    "townsfolk:spruce_market_stall",
+    "townsfolk:dark_oak_chair",
+    "townsfolk:dark_oak_school_desk",
+    "townsfolk:dark_oak_pew",
+    "townsfolk:dark_oak_market_stall"
+  ]
+}

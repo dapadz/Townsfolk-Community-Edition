@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "townsfolk:block/dark_oak_school_desk"
+    },
+    "facing=east": {
+      "model": "townsfolk:block/dark_oak_school_desk",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "townsfolk:block/dark_oak_school_desk",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "townsfolk:block/dark_oak_school_desk",
+      "y": 270
+    }
+  }
+}

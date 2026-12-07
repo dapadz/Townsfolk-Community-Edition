@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "minecraft:paper"
+    },
+    {
+      "item": "minecraft:bow"
+    }
+  ],
+  "result": {
+    "id": "townsfolk:contract_hunter",
+    "count": 1
+  }
+}

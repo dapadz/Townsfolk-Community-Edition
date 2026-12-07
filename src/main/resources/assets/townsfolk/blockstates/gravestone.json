@@ -1,0 +1,100 @@
+{
+  "variants": {
+    "facing=north,style=0": {
+      "model": "townsfolk:block/gravestone_0",
+      "y": 0
+    },
+    "facing=east,style=0": {
+      "model": "townsfolk:block/gravestone_0",
+      "y": 90
+    },
+    "facing=south,style=0": {
+      "model": "townsfolk:block/gravestone_0",
+      "y": 180
+    },
+    "facing=west,style=0": {
+      "model": "townsfolk:block/gravestone_0",
+      "y": 270
+    },
+    "facing=north,style=1": {
+      "model": "townsfolk:block/gravestone_1",
+      "y": 0
+    },
+    "facing=east,style=1": {
+      "model": "townsfolk:block/gravestone_1",
+      "y": 90
+    },
+    "facing=south,style=1": {
+      "model": "townsfolk:block/gravestone_1",
+      "y": 180
+    },
+    "facing=west,style=1": {
+      "model": "townsfolk:block/gravestone_1",
+      "y": 270
+    },
+    "facing=north,style=2": {
+      "model": "townsfolk:block/gravestone_2",
+      "y": 0
+    },
+    "facing=east,style=2": {
+      "model": "townsfolk:block/gravestone_2",
+      "y": 90
+    },
+    "facing=south,style=2": {
+      "model": "townsfolk:block/gravestone_2",
+      "y": 180
+    },
+    "facing=west,style=2": {
+      "model": "townsfolk:block/gravestone_2",
+      "y": 270
+    },
+    "facing=north,style=3": {
+      "model": "townsfolk:block/gravestone_3",
+      "y": 0
+    },
+    "facing=east,style=3": {
+      "model": "townsfolk:block/gravestone_3",
+      "y": 90
+    },
+    "facing=south,style=3": {
+      "model": "townsfolk:block/gravestone_3",
+      "y": 180
+    },
+    "facing=west,style=3": {
+      "model": "townsfolk:block/gravestone_3",
+      "y": 270
+    },
+    "facing=north,style=4": {
+      "model": "townsfolk:block/gravestone_4",
+      "y": 0
+    },
+    "facing=east,style=4": {
+      "model": "townsfolk:block/gravestone_4",
+      "y": 90
+    },
+    "facing=south,style=4": {
+      "model": "townsfolk:block/gravestone_4",
+      "y": 180
+    },
+    "facing=west,style=4": {
+      "model": "townsfolk:block/gravestone_4",
+      "y": 270
+    },
+    "facing=north,style=5": {
+      "model": "townsfolk:block/gravestone_5",
+      "y": 0
+    },
+    "facing=east,style=5": {
+      "model": "townsfolk:block/gravestone_5",
+      "y": 90
+    },
+    "facing=south,style=5": {
+      "model": "townsfolk:block/gravestone_5",
+      "y": 180
+    },
+    "facing=west,style=5": {
+      "model": "townsfolk:block/gravestone_5",
+      "y": 270
+    }
+  }
+}

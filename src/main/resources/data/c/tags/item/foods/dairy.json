@@ -1,0 +1,10 @@
+{
+  "replace": false,
+  "values": [
+    "townsfolk:cheese",
+    "townsfolk:cream",
+    "townsfolk:butter",
+    "townsfolk:cottage_cheese",
+    "townsfolk:yogurt"
+  ]
+}
