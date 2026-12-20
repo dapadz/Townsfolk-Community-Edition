@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="$lang">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>$title</title>
+  <meta name="description" content="$description">
+  <meta name="theme-color" content="#102c29">
+  <link rel="canonical" href="$canonical">
+  <link rel="alternate" hreflang="en" href="$en_url">
+  <link rel="alternate" hreflang="ru" href="$ru_url">
+  <link rel="alternate" hreflang="x-default" href="$en_url">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Townsfolk Community Edition">
+  <meta property="og:locale" content="$locale">
+  <meta property="og:locale:alternate" content="$alt_locale">
+  <meta property="og:url" content="$canonical">
+  <meta property="og:title" content="$title">
+  <meta property="og:description" content="$description">
+  <meta property="og:image" content="$social_image">
+  <meta property="og:image:alt" content="Townsfolk Community Edition · $market">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:type" content="image/jpeg">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="$title">
+  <meta name="twitter:description" content="$description">
+  <meta name="twitter:image" content="$social_image">
+  <meta name="twitter:image:alt" content="Townsfolk Community Edition · $market">
+  <link rel="icon" href="${assets}icons/emblem_town_hall.png">
+  <link rel="stylesheet" href="${assets}style.css">
+  <script type="application/ld+json">$schema</script>
+  <script defer src="${assets}site.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">$skip</a>
+  <header class="masthead">
+    <div class="wrap bar">
+      <a class="brand" href="index.html">
+        <img src="${assets}icons/emblem_town_hall.png" width="44" height="44" alt="">
+        <span>Townsfolk <b>CE</b></span>
+      </a>
+      <nav id="navigation" aria-label="$navigation">$nav</nav>
+      <div class="tools">
+        <div class="languages">$languages</div>
+        <a class="github" href="$repo" aria-label="GitHub" title="GitHub">$github_icon</a>
+        <button id="menu" aria-label="$navigation" aria-controls="navigation" aria-expanded="false">$menu_icon</button>
+      </div>
+    </div>
+  </header>
+  <main id="main">$body</main>
+  <footer>
+    <div class="wrap foot">
+      <div>
+        <strong>Townsfolk Community Edition</strong>
+        <p>$credit <a href="$docs/development/provenance$suffix">$credits</a></p>
+      </div>
+      <div class="foot-links">
+        <a href="$docs/README$suffix">$guide</a>
+        <a href="$repo/releases">$releases</a>
+        <a href="$repo/issues/new/choose">$issues</a>
+        <a href="$repo">GitHub</a>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

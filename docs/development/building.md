@@ -46,3 +46,20 @@ unzip -tq build/distributions/townsfolk-ce-2.0.0-review-sources.zip
 Read [source provenance](provenance.md) before publication. Review the existing repository history separately from the source ZIP.
 
 [Versioning](versioning.md) · [Compatibility](../reference/compatibility.md) · [Save migration](../migration/2.0.0.md)
+
+## Website
+
+The [Pages workflow](../../.github/workflows/pages.yml) builds the English and Russian sites from [website](../../website), the release metadata and the [generated player reference](../reference/professions.md). Python 3.9 or newer is sufficient. The site uses local fonts and game assets. A Java build is optional for the preview.
+
+```sh
+python3 -B tools/generate_reference.py --check
+python3 -B -m unittest discover -s tools
+python3 -B tools/build_site.py
+python3 -m http.server 8000 --bind 127.0.0.1 --directory build/site
+```
+
+Open [the English preview](http://127.0.0.1:8000/) or [the Russian preview](http://127.0.0.1:8000/ru/). The generator recreates `build/site/` and checks local links, anchors, catalogs, language variants, previews and the sitemap. Edit the sources in `website/`. Keep the generated output out of Git.
+
+Select **GitHub Actions** as the source in **Settings → Pages**. Pull requests check the site. A push to `main` or a manual run from `main` deploys the checked files. The [project site](https://dapadz.github.io/Townsfolk-Community-Edition/) uses the repository name as a URL prefix. After the first successful deployment, check the page before using its address in the GitHub About section.
+
+The homepage download goes to the latest release. The installation guide links to the specific version from `gradle.properties`. When preparing a new release, verify the JAR and SHA-256 links after publishing the tag. Review the release story, comparison and counts in both languages.

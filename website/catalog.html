@@ -1,0 +1,13 @@
+<div class="wrap catalog">
+    <p class="eyebrow">Townsfolk CE · $version</p>
+    <h1>$heading</h1>
+    <p class="intro">$description</p>
+    <div class="filters" hidden>
+      <label class="search">$search_icon<input type="search" aria-label="$search" placeholder="$search"></label>
+      <select aria-label="$groups"><option value="">$groups</option>$options</select>
+      <output aria-live="polite"></output>
+    </div>
+    <div class="grid">$cards</div>
+    <div class="empty" hidden><p>$none</p><button class="btn primary" type="button">$clear</button></div>
+    <a class="more" href="$docs/reference/$page$suffix">$reference $right_icon</a>
+  </div>

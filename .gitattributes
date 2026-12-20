@@ -17,6 +17,12 @@ gradlew text eol=lf
 gradlew.bat text eol=crlf
 *.jar binary
 *.png binary
+*.jpg binary
+*.woff2 binary
+*.svg text eol=lf
+*.html text eol=lf
+*.css text eol=lf
+*.js text eol=lf
 *.ogg binary
 *.nbt binary
 *.zip binary

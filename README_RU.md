@@ -3,15 +3,18 @@
 </p>
 
 <p align="center">
+  <strong>Симулятор жизни и управления поселением в Minecraft</strong><br>
   <strong>Городской дозор · 2.0.0</strong><br>
   Minecraft Java 1.21.1 · NeoForge 21.1.268 · Java 21
 </p>
 
-[English](README.md) · [Установка и сборка](docs/getting-started/installation.ru.md) · [С чего начать](docs/getting-started/first-village.ru.md) · [Отличия от оригинала](docs/comparison/README.ru.md) · [Справочник](docs/README.ru.md) · [Изменения](CHANGELOG.ru.md)
+[English](README.md) · [Сайт](https://dapadz.github.io/Townsfolk-Community-Edition/ru/) · [Свежий релиз](https://github.com/dapadz/Townsfolk-Community-Edition/releases/latest) · [Установка](docs/getting-started/installation.ru.md) · [С чего начать](docs/getting-started/first-village.ru.md) · [Отличия от оригинала](docs/comparison/README.ru.md) · [Справочник](docs/README.ru.md) · [Изменения](CHANGELOG.ru.md)
 
 ![Торговый день у фонтана. На площади открыты лавки, дежурит стража и играют музыканты.](docs/assets/screenshots/hero.png)
 
 # Townsfolk Community Edition
+
+Мод для управления деревней в Minecraft Java 1.21.1 на NeoForge. Нанимайте жителей [57 профессий](docs/reference/professions.ru.md), обустраивайте [60 типов зданий и участков](docs/reference/buildings.ru.md) и планируйте маршруты стражи. Жители создают семьи, открывают мастерские и торгуют друг с другом.
 
 Утром у пекаря закончилась мука. На ферме полно пшеницы, но мельник ещё не вышел на смену. Подождать его, нанять второго работника или организовать доставку со склада? В **Townsfolk Community Edition** у каждого из этих решений есть цена, а у каждого работника — свой дом, распорядок и планы на вечер.
 

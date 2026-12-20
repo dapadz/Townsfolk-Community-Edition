@@ -3,15 +3,18 @@
 </p>
 
 <p align="center">
+  <strong>Village Management &amp; Life Simulation for Minecraft</strong><br>
   <strong>The City Watch · 2.0.0</strong><br>
   Minecraft Java 1.21.1 · NeoForge 21.1.268 · Java 21
 </p>
 
-[Русский](README_RU.md) · [Install or build](docs/getting-started/installation.md) · [First village](docs/getting-started/first-village.md) · [Compare editions](docs/comparison/README.md) · [Handbook](docs/README.md) · [Changelog](CHANGELOG.md)
+[Русский](README_RU.md) · [Website](https://dapadz.github.io/Townsfolk-Community-Edition/) · [Latest release](https://github.com/dapadz/Townsfolk-Community-Edition/releases/latest) · [Installation](docs/getting-started/installation.md) · [First village](docs/getting-started/first-village.md) · [Compare editions](docs/comparison/README.md) · [Handbook](docs/README.md) · [Changelog](CHANGELOG.md)
 
 ![Market day on the town square, with traders, musicians and the watch by the fountain.](docs/assets/screenshots/hero.png)
 
 # Townsfolk Community Edition
+
+Manage a village in Minecraft Java 1.21.1 with NeoForge. Hire residents for [57 professions](docs/reference/professions.md), build [60 types of buildings and plots](docs/reference/buildings.md) and plan patrols as families settle in and the local economy grows.
 
 The baker is out of flour. There is plenty of wheat at the farm, but the miller’s shift hasn’t started. Wait for the miller, hire another worker or arrange a delivery from storage? In **Townsfolk Community Edition** each choice has a cost, and each worker has a home, a schedule and plans for the evening.
 

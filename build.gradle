@@ -196,11 +196,11 @@ tasks.register('reviewSources', Zip) {
     from(projectDir) {
         include 'src/*/java/**/*.java', 'src/*/resources/**'
         include 'gradle/wrapper/**', 'gradlew.bat', 'gradle.properties', 'build.gradle', 'settings.gradle'
-        include 'docs/**', 'tools/**', 'README*.md', 'CHANGELOG*.md', 'CONTRIBUTING*.md'
+        include 'docs/**', 'website/**', 'tools/**', 'README*.md', 'CHANGELOG*.md', 'CONTRIBUTING*.md'
         include '.github/**', '.editorconfig', 'LICENSE', 'NOTICE'
         exclude '**/.DS_Store', '**/*.log', '**/__pycache__/**', '**/*.pyc', '**/*.class'
         exclude '**/.env*', '**/*.bak', '**/*.key', '**/*.pem', '**/*.zip', '**/*.hprof'
-        exclude 'src/**/*.jar', 'tools/**/*.jar', 'docs/**/*.jar'
+        exclude 'src/**/*.jar', 'tools/**/*.jar', 'docs/**/*.jar', 'website/**/*.jar'
     }
     // Gradle filters Git control files from directory trees, even with explicit includes.
     ['.gitignore', '.gitattributes'].each { name ->

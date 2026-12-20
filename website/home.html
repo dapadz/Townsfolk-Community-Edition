@@ -1,0 +1,61 @@
+<section class="hero" aria-label="$gallery">
+    <img id="scene" class="scene" src="${assets}hero.png" width="2880" height="1232" fetchpriority="high" alt="$market">
+    <div class="shade"></div>
+    <div class="banners" aria-hidden="true"></div>
+    <h1><img class="logo" src="${assets}townsfolk-ce.png" width="2172" height="724" alt="Townsfolk Community Edition"></h1>
+    <div class="hero-info">
+      <p class="tagline">$tagline</p>
+      <div class="actions">
+        <a class="btn primary" href="$latest">$download_icon $download</a>
+        <a class="btn secondary" href="install.html">$book_icon $install</a>
+      </div>
+      <p class="requirements">Minecraft $minecraft <i></i> NeoForge $neoforge <i></i> Java 21</p>
+    </div>
+    <div class="gallery-controls wrap" hidden>
+      <button id="enlarge" aria-label="$expand">$expand_icon <span aria-live="polite" id="caption">$market</span></button>
+      <div class="arrows">
+        <button id="previous" aria-label="$previous">$left_icon</button>
+        <span id="counter">01 / 04</span>
+        <button id="next" aria-label="$next">$right_icon</button>
+      </div>
+      <script type="application/json" id="scenes">$scenes</script>
+    </div>
+  </section>
+  <div class="stats">
+    <div class="wrap figures">$figures</div>
+  </div>
+  <section class="feature wrap" id="city-watch">
+    <div class="story">
+      <p class="eyebrow">$update · $version</p>
+      <h2>$watch</h2>
+      <p>$watch_story</p>
+      <p>$watch_story2</p>
+      <a class="more" href="$release">$notes $right_icon</a>
+    </div>
+    <button class="frame" data-photo aria-label="$expand"><img loading="lazy" src="${assets}scene-patrol.png" width="2880" height="1232" alt="$patrol"></button>
+  </section>
+  <section class="compare" id="compare">
+    <div class="wrap">
+      <div class="comparison-head">
+        <div>
+          <p class="eyebrow">Townsfolk · 1.8.1 &amp; CE $version</p>
+          <h2>$changes</h2>
+        </div>
+        <div class="choices" hidden>$controls</div>
+      </div>
+      $comparisons
+      <a class="more" href="$docs/comparison/README$suffix">$see_changes $right_icon</a>
+    </div>
+  </section>
+  <section class="start">
+    <div class="wrap">
+      <img class="pixel" width="64" height="64" src="${assets}icons/village_ledger.png" alt="">
+      <h2>$start</h2>
+      <a class="btn primary" href="$docs/getting-started/first-village$suffix">$first_steps $right_icon</a>
+    </div>
+  </section>
+  <dialog id="photo" aria-label="$gallery">
+    <button aria-label="$close" autofocus>×</button>
+    <img alt="">
+    <p></p>
+  </dialog>
