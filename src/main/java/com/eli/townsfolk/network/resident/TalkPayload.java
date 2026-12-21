@@ -14,7 +14,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 /** Carries a request to interact with a resident through dialogue. */
-public record TalkPayload(int entityId, int topic) implements CustomPacketPayload {
+public record TalkPayload(int entityId, int topic, int request) implements CustomPacketPayload {
     public static final Type<TalkPayload> TYPE = new Type<>(Townsfolk.id("talk"));
     public static final StreamCodec<RegistryFriendlyByteBuf, TalkPayload> STREAM_CODEC =
             StreamCodec.composite(
@@ -22,6 +22,8 @@ public record TalkPayload(int entityId, int topic) implements CustomPacketPayloa
                     TalkPayload::entityId,
                     ByteBufCodecs.VAR_INT,
                     TalkPayload::topic,
+                    ByteBufCodecs.VAR_INT,
+                    TalkPayload::request,
                     TalkPayload::new);
 
     @Override
@@ -43,8 +45,10 @@ public record TalkPayload(int entityId, int topic) implements CustomPacketPayloa
                                         TalkReplyPayload.send(
                                                 player,
                                                 resident,
-                                                Text.t(
-                                                        "text.townsfolk.talkpayload.mmf_let_a_man_sleep.6c76ad"));
+                                                payload.request(),
+                                                java.util.List.of(
+                                                        Text.t(
+                                                                "text.townsfolk.talkpayload.mmf_let_a_man_sleep.6c76ad")));
                                     } else {
                                         var messages =
                                                 Dialogue.speak(resident, player, topics[count]);
@@ -65,7 +69,8 @@ public record TalkPayload(int entityId, int topic) implements CustomPacketPayloa
                                             }
                                         }
 
-                                        TalkReplyPayload.send(player, resident, messages);
+                                        TalkReplyPayload.send(
+                                                player, resident, payload.request(), messages);
                                     }
                                 }
                             }

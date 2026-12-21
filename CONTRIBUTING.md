@@ -18,4 +18,4 @@ Use English Javadoc for public contracts. Describe units, execution side, owners
 
 Keep the mod ID, existing translation identifiers, saved keys and registry names stable. Coordinate network changes with `ModNetwork`. Check English and Russian at different GUI scales. Keep development worlds, runtime logs and generated JARs outside the sources.
 
-[Compatible mods](docs/reference/compatibility.md) · [Migrating saves to 2.0.0](docs/migration/2.0.0.md)
+[Compatible mods](docs/reference/compatibility.md) · [Migrating existing saves](docs/migration/2.0.0.md)

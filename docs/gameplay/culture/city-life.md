@@ -4,6 +4,12 @@
 
 ![A request on the town noticeboard.](../../assets/screenshots/gazette.png)
 
+## Talk to a resident
+
+Open **Talk** in a resident’s profile and stay within 10 blocks to ask questions. Choose a greeting or ask for local news. **More questions** opens topics about work, family and favourite places. A retiree can talk about a former trade. The conversation keeps the last 12 exchanges while the profile is open. Your questions and the resident’s replies are labelled separately.
+
+Use **Nearby talk** on the left to cycle between text, icons and off for this session. With text enabled, the nearest visible conversation within 16 blocks shows the speaker’s name and words. Other conversations show an ellipsis. This setting affects your view only.
+
 ## Library
 
 [Mark one enclosed reading room](../buildings/survey.md) with accessible bookshelves. Ordinary shelves or chiseled shelves containing books work. Open **Village Ledger → Buildings → Library** to inspect hours, attendance and free seats. The room opens from 08:00 to 21:00 by default. Matching opening and closing times allow all-day access. Children can visit after lessons. Work and sleep schedules remain in effect.

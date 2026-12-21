@@ -21,6 +21,9 @@ classes/
 hs_err_pid*
 replay_pid*
 
+# Record all changes locally here for future GitHub release notes
+/changes/
+
 # Local Minecraft and NeoForge environments
 /run/
 /runs/

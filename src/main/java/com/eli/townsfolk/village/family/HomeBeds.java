@@ -4,6 +4,7 @@ import com.eli.townsfolk.entity.TownsfolkEntity;
 import com.eli.townsfolk.entity.ai.nav.NavigationTargets;
 import com.eli.townsfolk.village.building.Building;
 import com.eli.townsfolk.world.LoadedChunks;
+import java.util.LinkedHashSet;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.LivingEntity;
@@ -68,6 +69,19 @@ public final class HomeBeds {
                 && !level.getBlockState(bed).getValue(BedBlock.OCCUPIED)
                 && (NavigationTargets.atInteraction(resident, bed, home, REACH)
                         || NavigationTargets.interactionPath(resident, bed, home, REACH) != null);
+    }
+
+    /** A settled household only needs a safe approach at home regardless of current work shifts. */
+    static boolean usableCradle(TownsfolkEntity parent, Building home, BlockPos bed) {
+        Level level = parent.level();
+        if (!home.ownsPointsAt(bed)
+                || !isPresent(level, bed)
+                || level.getBlockState(bed).getValue(BedBlock.OCCUPIED)) return false;
+        var approaches = new LinkedHashSet<BlockPos>();
+        var edges = new LinkedHashSet<BlockPos>();
+        NavigationTargets.approaches(
+                parent, bed, home, REACH, home::ownsPointsAt, approaches, edges);
+        return !approaches.isEmpty() || !edges.isEmpty();
     }
 
     /** A stale occupied flag can survive an interrupted save. Never displace a living sleeper. */

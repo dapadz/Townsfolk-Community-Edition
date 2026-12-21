@@ -30,6 +30,9 @@ final class HouseholdRecords {
             row.putInt("MotherTenths", family.motherTenths);
             row.putLong("Review", family.checkedDay);
             row.putInt("Crisis", family.unhappyDays);
+            row.putInt("WeddingDelays", family.weddingDelays);
+            row.putLong("WeddingRetry", family.weddingRetry);
+            row.putLong("NextBirthDay", family.nextBirthDay);
             if (family.home != null) row.putLong("Home", family.home);
             row.putLongArray("Reserved", family.held.stream().mapToLong(Long::longValue).toArray());
             var members = new ListTag();
@@ -56,6 +59,9 @@ final class HouseholdRecords {
             family.motherTenths = Math.clamp(row.getInt("MotherTenths"), 0, 9);
             family.checkedDay = row.contains("Review") ? row.getLong("Review") : Long.MIN_VALUE;
             family.unhappyDays = row.getInt("Crisis");
+            family.weddingDelays = row.getInt("WeddingDelays");
+            family.weddingRetry = row.getLong("WeddingRetry");
+            family.nextBirthDay = row.contains("NextBirthDay") ? row.getLong("NextBirthDay") : -1;
             if (row.contains("Home")) family.home = row.getLong("Home");
             for (long bed : row.getLongArray("Reserved")) reserve.accept(family, BlockPos.of(bed));
             for (Tag member : row.getList("Members", Tag.TAG_INT_ARRAY))

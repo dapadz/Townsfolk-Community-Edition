@@ -2,7 +2,9 @@ package com.eli.townsfolk.client;
 
 import static com.eli.townsfolk.client.WatchDisplay.*;
 
+import com.eli.townsfolk.client.render.WorldLabel;
 import com.eli.townsfolk.text.Text;
+import com.eli.townsfolk.world.LoadedChunks;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -12,9 +14,9 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
-import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /** Only the guard named in the HUD is drawn. Server path nodes and planned legs are separate. */
@@ -69,27 +71,53 @@ final class WatchOverlay {
             for (int i = 0; i < legs.size(); i++) path(view, legs.getLongArray(i), true);
         }
         if (PATH.enabled()) path(view, p.getLongArray("path"), false);
-        if (POINTS.enabled()) {
-            var points = p.getLongArray("points");
-            for (int i = 0; i < points.length; i++) {
-                var pos = BlockPos.of(points[i]);
-                if (!near(view, pos, 52)) continue;
-                int color = i + 1 == p.getInt("index") ? CYAN : GOLD;
-                view.box(
-                        new AABB(
-                                pos.getX() + .19,
-                                pos.getY() + .05,
-                                pos.getZ() + .19,
-                                pos.getX() + .81,
-                                pos.getY() + .12,
-                                pos.getZ() + .81),
-                        color);
-            }
+        var points = p.getLongArray("points");
+        for (int i = 0; i < points.length; i++) {
+            var pos = BlockPos.of(points[i]);
+            int color = color(p, i);
+            if ((!POINTS.enabled() && color != RED) || !near(view, pos, 52)) continue;
+            marker(view, pos, color);
         }
-        if (PROBLEM.enabled() && p.contains("failed")) {
+        if (PROBLEM.enabled() && p.contains("failed") && p.getInt("failedIndex") == 0) {
             var pos = BlockPos.of(p.getLong("failed"));
-            if (near(view, pos, 52)) view.box(new AABB(pos).deflate(.08), RED);
+            if (near(view, pos, 52)) marker(view, pos, RED);
         }
+    }
+
+    private static int color(CompoundTag patrol, int index) {
+        if (PROBLEM.enabled() && (patrol.getInt("blocked") & (1 << index)) != 0) return RED;
+        return index + 1 == patrol.getInt("index") ? CYAN : GOLD;
+    }
+
+    /** Street nodes are rounded to whole block heights. Follow slabs, path blocks and carpets. */
+    private static Vec3 surface(SurveyOverlay.Outline view, BlockPos pos) {
+        var level = Minecraft.getInstance().level;
+        var center = Vec3.atBottomCenterOf(pos).subtract(view.camera());
+        if (level == null || !LoadedChunks.contains(level, pos)) return center;
+        var above = level.getBlockState(pos).getCollisionShape(level, pos);
+        if (!above.isEmpty()) return center.add(0, above.max(Direction.Axis.Y), 0);
+        var below = pos.below();
+        var support = level.getBlockState(below).getCollisionShape(level, below);
+        if (support.isEmpty()) return center;
+        return center.add(0, support.max(Direction.Axis.Y) - 1, 0);
+    }
+
+    private static void marker(SurveyOverlay.Outline view, BlockPos pos, int color) {
+        var center = surface(view, pos).add(0, .055, 0);
+        double r = color == CYAN ? .44 : .34;
+        var a = center.add(-r, 0, -r);
+        var b = center.add(r, 0, -r);
+        var c = center.add(r, 0, r);
+        var d = center.add(-r, 0, r);
+        view.line(a, b, color);
+        view.line(b, c, color);
+        view.line(c, d, color);
+        view.line(d, a, color);
+        if (color == RED) {
+            view.line(a, c, color);
+            view.line(b, d, color);
+        }
+        view.line(center, center.add(0, .64, 0), color);
     }
 
     private static boolean near(SurveyOverlay.Outline view, BlockPos pos, int range) {
@@ -105,16 +133,30 @@ final class WatchOverlay {
                     || Math.abs(a.getX() - b.getX()) > 1
                     || Math.abs(a.getZ() - b.getZ()) > 1
                     || Math.abs(a.getY() - b.getY()) > 1) continue;
-            double height = dashed ? .105 : .16;
-            Vec3 from = Vec3.atBottomCenterOf(a).add(0, height, 0).subtract(view.camera());
-            Vec3 to = Vec3.atBottomCenterOf(b).add(0, height, 0).subtract(view.camera());
-            if (dashed) view.line(from.lerp(to, .18), from.lerp(to, .77), GOLD);
-            else {
-                view.line(from, to, CYAN);
-                if (i % 4 == 1) {
-                    var dir = to.subtract(from).normalize();
-                    view.chevron(to, dir, new Vec3(dir.z, 0, -dir.x).scale(.18), CYAN);
-                }
+            double height = dashed ? .07 : .14;
+            Vec3 from = surface(view, a).add(0, height, 0);
+            Vec3 to = surface(view, b).add(0, height, 0);
+            var dir = new Vec3(to.x - from.x, 0, to.z - from.z).normalize();
+            var side = new Vec3(dir.z, 0, -dir.x);
+            if (dashed) {
+                // Outbound and return legs may share a narrow street. Keep each on its own side.
+                from = from.add(side.scale(.12));
+                to = to.add(side.scale(.12));
+            }
+            int color = dashed ? GOLD : CYAN;
+            Vec3 start = dashed ? from.add(dir.scale(.13)) : from;
+            Vec3 end = dashed ? to.subtract(dir.scale(.13)) : to;
+            if (Math.abs(to.y - from.y) > .2) {
+                // A slope drawn straight through a step disappears inside the higher block.
+                Vec3 middle = from.lerp(to, .5);
+                Vec3 low = new Vec3(middle.x, from.y, middle.z);
+                Vec3 high = new Vec3(middle.x, to.y, middle.z);
+                view.line(start, low, color);
+                view.line(low, high, color);
+                view.line(high, end, color);
+            } else {
+                view.line(start, end, color);
+                if (i % 4 == 1) view.chevron(end, dir, side.scale(.16), color);
             }
         }
     }
@@ -136,17 +178,18 @@ final class WatchOverlay {
             BlockPos pos = BlockPos.of(points[i]);
             if (!near(view, pos, 40)) continue;
             String name = Integer.toString(i + 1);
-            Vec3 center = Vec3.atBottomCenterOf(pos).add(0, .63, 0).subtract(view.camera());
+            Vec3 center = surface(view, pos).add(0, .99, 0);
             float size = (float) Math.clamp(center.length() * .0026, .036, .089);
             pose.pushPose();
             pose.translate(center.x, center.y, center.z);
             pose.mulPose(client.getEntityRenderDispatcher().cameraOrientation());
             pose.scale(size, -size, size);
+            WorldLabel.background(pose, buffers, font.width(name) / 2f + 2, -6, 6);
             font.drawInBatch(
                     name,
                     -font.width(name) / 2f,
                     -4,
-                    i + 1 == p.getInt("index") ? CYAN : GOLD,
+                    color(p, i),
                     true,
                     pose.last().pose(),
                     buffers,
@@ -197,6 +240,9 @@ final class WatchOverlay {
         boolean issue = PROBLEM.enabled() && p.contains("failed");
         if (issue) {
             String reason = Text.t("village.watch.reason." + p.getString("reason")).getString();
+            int failed = p.getInt("failedIndex");
+            if (failed > 0)
+                reason = Text.t("village.watch.point", failed).getString() + " · " + reason;
             if (COORDS.enabled())
                 reason += " · " + BlockPos.of(p.getLong("failed")).toShortString();
             lines.add(reason);

@@ -129,10 +129,30 @@ public final class SeatEntity extends Entity {
         return new Vec3(this.getX(), this.seatY(entity), this.getZ());
     }
 
+    /** A suitable chair has at least one adjacent aisle, even before anyone mounts it. */
+    public static boolean hasExit(LivingEntity passenger, BlockPos chair) {
+        for (Direction side : Direction.Plane.HORIZONTAL)
+            if (exit(passenger, chair, side) != null) return true;
+        return false;
+    }
+
+    private static @Nullable Vec3 exit(LivingEntity passenger, BlockPos chair, Direction side) {
+        Level level = passenger.level();
+        BlockPos aisle = chair.relative(side);
+        if (!LoadedChunks.contains(level, aisle) || Passages.unsafeSurface(level, aisle))
+            return null;
+        Vec3 feet = Passages.stand(level, aisle, passenger.getBbWidth(), passenger.getBbHeight());
+        if (feet == null || Math.abs(feet.y - chair.getY()) > .6) return null;
+        AABB body = passenger.getBoundingBox().move(feet.subtract(passenger.position()));
+        return level.noCollision(passenger, body) ? feet : null;
+    }
+
     @Override
     public Vec3 getDismountLocationForPassenger(LivingEntity passenger) {
-        // The vanilla fallback puts a diner on top of the chair or the adjacent table.
+        // Recheck the furniture layout. If every safe aisle is busy, sharing one for a
+        // moment is preferable to the vanilla fallback on top of a chair or table.
         if (chairPos != null && passenger instanceof TownsfolkEntity) {
+            Vec3 fallback = null;
             Direction front = getDirection();
             for (Direction side :
                     new Direction[] {
@@ -141,16 +161,17 @@ public final class SeatEntity extends Entity {
                         front.getCounterClockWise(),
                         front.getOpposite()
                     }) {
-                BlockPos aisle = chairPos.relative(side);
-                if (!LoadedChunks.contains(level(), aisle)
-                        || Passages.unsafeSurface(level(), aisle)) continue;
-                Vec3 feet =
-                        Passages.stand(
-                                level(), aisle, passenger.getBbWidth(), passenger.getBbHeight());
-                if (feet == null || Math.abs(feet.y - chairPos.getY()) > .6) continue;
+                Vec3 feet = exit(passenger, chairPos, side);
+                if (feet == null) continue;
                 AABB body = passenger.getBoundingBox().move(feet.subtract(passenger.position()));
-                if (level().noCollision(passenger, body)) return feet;
+                if (level().getEntitiesOfClass(
+                                LivingEntity.class,
+                                body,
+                                other -> other != passenger && other.isAlive())
+                        .isEmpty()) return feet;
+                if (fallback == null) fallback = feet;
             }
+            if (fallback != null) return fallback;
         }
         return super.getDismountLocationForPassenger(passenger);
     }

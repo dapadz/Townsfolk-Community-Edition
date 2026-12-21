@@ -4,6 +4,7 @@ import com.eli.townsfolk.component.ModComponents;
 import com.eli.townsfolk.entity.Profession;
 import com.eli.townsfolk.entity.ToolKind;
 import com.eli.townsfolk.entity.TownsfolkEntity;
+import com.eli.townsfolk.entity.ai.PetSitGoal;
 import com.eli.townsfolk.entity.ai.TownsfolkGoal;
 import com.eli.townsfolk.entity.ai.nav.NavigationTargets;
 import com.eli.townsfolk.text.Text;
@@ -20,11 +21,13 @@ import com.eli.townsfolk.village.work.Schedule;
 import com.eli.townsfolk.village.work.WorkState;
 import java.util.Comparator;
 import java.util.EnumSet;
+import java.util.HashSet;
 import java.util.List;
 import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.animal.Sheep;
 import net.minecraft.world.entity.animal.horse.AbstractHorse;
@@ -272,8 +275,11 @@ public final class HusbandryWorkGoal extends TownsfolkGoal {
                 return visit(Job.MILK, cow);
         }
         if (!automatic && farm.breedAnimals && space > 0) {
+            var tried = new HashSet<EntityType<?>>();
+            boolean apart = false;
             var candidates = herd.stream().filter(this::breeder).toList();
             for (Animal a : candidates) {
+                if (tried.contains(a.getType())) continue;
                 mate =
                         candidates.stream()
                                 .filter(
@@ -283,8 +289,24 @@ public final class HusbandryWorkGoal extends TownsfolkGoal {
                                                         && a.distanceToSqr(b) < 64)
                                 .findFirst()
                                 .orElse(null);
-                if (mate != null) return rations(a, 2) && visit(Job.BREED, a);
+                if (mate == null) {
+                    apart |=
+                            candidates.stream().anyMatch(b -> a != b && b.getType() == a.getType());
+                    continue;
+                }
+                tried.add(a.getType());
+                if (rations(a, 2)) return visit(Job.BREED, a);
+                mate = null;
             }
+            if (!tried.isEmpty()) return false; // Preserve the missing food status.
+            if (apart) {
+                folk.setWorkStatus(Text.t("village.animals.apart"));
+                return false;
+            }
+        }
+        if (role == Profession.TAMER && space == 0 && farm.breedAnimals) {
+            folk.setWorkStatus(Text.t("village.animals.full"));
+            return false;
         }
         if (needsMate)
             folk.setWorkStatus(
@@ -518,6 +540,15 @@ public final class HusbandryWorkGoal extends TownsfolkGoal {
                         && Husbandry.canAdd(level(), farm)
                         && (mate == null || breeder(mate))
                         && eat()) {
+                    if (role == Profession.TAMER
+                            && Stock.isVillageStock(animal)
+                            && animal instanceof TamableAnimal pet) {
+                        // A village owner isn't a player. Vanilla may sit the animal down again
+                        // before the next livestock sweep has replaced its sit goal.
+                        PetSitGoal.attach(pet);
+                        pet.setOrderedToSit(false);
+                        pet.setInSittingPose(false);
+                    }
                     animal.setInLove(null);
                     if (mate != null) {
                         visit(Job.BREED, mate);

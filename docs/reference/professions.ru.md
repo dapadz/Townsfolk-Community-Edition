@@ -1,4 +1,4 @@
-# Профессии · Townsfolk CE 2.0.0
+# Профессии · Townsfolk CE 2.0.1
 
 [Руководство](../README.ru.md) · [English](professions.md) · [Здания](buildings.ru.md) · [Предметы и рецепты](items.ru.md) · [Производственные цепочки](production-chains.ru.md) · [Команды](commands.ru.md)
 

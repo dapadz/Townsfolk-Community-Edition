@@ -93,9 +93,10 @@ public final class ClientHooks {
                                 : new MissionBoardScreen(pos, text, data));
     }
 
-    public static void showDialogue(int count, int quantity, List<Component> messages) {
+    public static void showDialogue(
+            int entityId, int regard, int request, List<Component> messages) {
         if (Minecraft.getInstance().screen instanceof TownsfolkInfoScreen townsfolkInfoScreen) {
-            townsfolkInfoScreen.heard(count, quantity, messages);
+            townsfolkInfoScreen.heard(entityId, regard, request, messages);
         }
     }
 

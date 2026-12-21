@@ -165,6 +165,10 @@ public record VillageActionPayload(
                     } else {
                         if (!v.isInside(player.blockPosition()) || !v.mayGovern(player)) return;
                         switch (p.action) {
+                            case "watch_distribute" -> {
+                                if (p.building != 0 && p.building != 1) return;
+                                v.watch.distribute(p.building == 1);
+                            }
                             case "watch_role",
                                     "watch_shift",
                                     "watch_wait",

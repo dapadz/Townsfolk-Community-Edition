@@ -97,6 +97,10 @@ public final class ResidentButtonsClient {
         WORLD,
         LOGIN,
         WATCH_PAGES,
+        WATCH_PREVIEW,
+        WATCH_ENABLE,
+        WATCH_DISABLE,
+        WATCH_TRACES,
         WATCH_OPTIONS,
         WATCH_RETURN,
         WATCH_DISCARD,
@@ -119,12 +123,16 @@ public final class ResidentButtonsClient {
         ROBE_MAN,
         ROBE_WOMAN,
         ELDERS,
+        STREET_OPENING,
+        STREET_ANSWER,
         PROFILE,
         MAP,
         BACK,
         TIMETABLE,
         STATS,
         CHAT,
+        CHAT_REPLY,
+        CHAT_FOLLOW_UP,
         CARD,
         PICK_HOME,
         PREVIEW_HOME,
@@ -158,6 +166,8 @@ public final class ResidentButtonsClient {
         RESTORED,
         TREE,
         BRANCH,
+        WIDE_BRANCH,
+        TREE_ZOOM,
         ARCHIVE,
         REFOCUS,
         DOSSIER,
@@ -531,8 +541,77 @@ public final class ResidentButtonsClient {
                 mc.options.hideGui = false;
                 var server = mc.getSingleplayerServer();
                 UUID id = mc.player.getUUID();
-                task = server.submit(() -> prepare(server.getPlayerList().getPlayer(id)));
-                advance(Step.PROFILE);
+                task =
+                        server.submit(
+                                () -> {
+                                    var player = server.getPlayerList().getPlayer(id);
+                                    prepare(player);
+                                    var level = player.serverLevel();
+                                    var first = (TownsfolkEntity) level.getEntity(RESIDENT);
+                                    var second = ModEntities.TOWNSFOLK.get().create(level);
+                                    second.setUUID(new UUID(776, 19));
+                                    second.setFolkName("Лидия");
+                                    second.setFemale(true);
+                                    second.setVillageId(VILLAGE);
+                                    second.setNoAi(true);
+                                    second.moveTo(2.5, 64, 2.5, 180, 0);
+                                    level.addFreshEntity(second);
+                                    first.setChat(second.getUUID(), 180);
+                                    second.setChat(first.getUUID(), 180);
+                                    first.setAction(TownsfolkEntity.Action.CHAT);
+                                    second.setAction(TownsfolkEntity.Action.CHAT);
+                                    player.teleportTo(level, -3.5, 64, 1.5, -90, -7);
+                                    com.eli.townsfolk.network.resident.StreetTalkPayload.say(
+                                            first,
+                                            second,
+                                            80,
+                                            Component.translatable("village.street.meal"));
+                                });
+                advance(Step.STREET_OPENING);
+            }
+            case STREET_OPENING, STREET_ANSWER -> {
+                if (ticks < 20) return;
+                int visible =
+                        (int)
+                                field(
+                                        com.eli.townsfolk.client.render.StreetTalk.class,
+                                        null,
+                                        "nearest");
+                var speaker = mc.level.getEntity(visible);
+                boolean opening = step == Step.STREET_OPENING;
+                require(
+                        speaker != null
+                                && speaker.getUUID().equals(opening ? RESIDENT : new UUID(776, 19)),
+                        "Street subtitle missing or displayed over the wrong resident");
+                screenshot(mc, opening ? "street-opening.png" : "street-answer.png");
+                var server = mc.getSingleplayerServer();
+                UUID id = mc.player.getUUID();
+                task =
+                        server.submit(
+                                () -> {
+                                    var first =
+                                            (TownsfolkEntity)
+                                                    server.overworld().getEntity(RESIDENT);
+                                    var second =
+                                            (TownsfolkEntity)
+                                                    server.overworld().getEntity(new UUID(776, 19));
+                                    if (opening) {
+                                        com.eli.townsfolk.network.resident.StreetTalkPayload.say(
+                                                second,
+                                                first,
+                                                80,
+                                                Component.translatable("village.street.hungry"));
+                                    } else {
+                                        second.discard();
+                                        first.setChat(null, 0);
+                                        first.setAction(TownsfolkEntity.Action.IDLE);
+                                        server.getPlayerList()
+                                                .getPlayer(id)
+                                                .teleportTo(
+                                                        server.overworld(), -.5, 64, .5, -90, 0);
+                                    }
+                                });
+                advance(opening ? Step.STREET_ANSWER : Step.PROFILE);
             }
             case PROFILE -> {
                 if (mc.screen != null || mc.player == null || mc.gameMode == null) return;
@@ -586,7 +665,32 @@ public final class ResidentButtonsClient {
                 advance(Step.CHAT);
             }
             case CHAT -> {
-                if (!renderedCard(mc.screen, "TALK")) return;
+                if (!renderedCard(mc.screen, "TALK") || ticks < 4) return;
+                require(
+                        ((List<?>) field(TownsfolkInfoScreen.class, mc.screen, "history"))
+                                .isEmpty(),
+                        "Opening the conversation sent a greeting without a player choice");
+                click(mc.screen, "village.talk.ask.greeting");
+                advance(Step.CHAT_REPLY);
+            }
+            case CHAT_REPLY, CHAT_FOLLOW_UP -> {
+                if (!renderedCard(mc.screen, "TALK")
+                        || ticks < 6
+                        || (int) field(TownsfolkInfoScreen.class, mc.screen, "waitTicks") != 0)
+                    return;
+                require(ticks < 100, "Timed out waiting for a real reply");
+                int turns =
+                        ((List<?>) field(TownsfolkInfoScreen.class, mc.screen, "history")).size();
+                if (step == Step.CHAT_REPLY) {
+                    require(turns == 1, "Missing first conversation turn");
+                    if (!ready(mc.screen, "village.talk.ask.work")) return;
+                    click(mc.screen, "village.talk.ask.work");
+                    advance(Step.CHAT_FOLLOW_UP);
+                    return;
+                }
+                require(turns == 2, "A follow-up replaced the first answer");
+                screenshot(mc, "resident-dialogue.png");
+                Townsfolk.LOGGER.info("RESIDENT_UI_PASS greeting and work follow-up with history");
                 click(mc.screen, "village.profile.overview");
                 advance(Step.CARD);
             }
@@ -746,8 +850,8 @@ public final class ResidentButtonsClient {
                     return;
                 }
                 if ("guards".equals(page.capture())) {
-                    click(mc.screen, "village.watch.trace");
-                    advance(Step.WATCH_OPTIONS);
+                    click(mc.screen, "village.safety.deployment");
+                    advance(Step.WATCH_PREVIEW);
                     return;
                 }
                 if ("selectGuard".equals(page.next())) {
@@ -760,6 +864,42 @@ public final class ResidentButtonsClient {
                     click(mc.screen, page.next());
                 }
                 advance(visit < WATCH_TOUR.length ? Step.WATCH_PAGES : Step.WATCH_FINISH);
+            }
+            case WATCH_PREVIEW -> {
+                if (ticks < 8 || !ready(mc.screen, "village.safety.distribute")) return;
+                var data = (JsonObject) field(VillageOverviewScreen.class, mc.screen, "data");
+                require(
+                        !data.getAsJsonArray("watchDeployment").isEmpty(),
+                        "Active guard missing from preview");
+                screenshot(mc, "ce-watch-deployment.png");
+                click(mc.screen, "village.safety.distribute");
+                advance(Step.WATCH_ENABLE);
+            }
+            case WATCH_ENABLE -> {
+                if (ticks < 10 || !ready(mc.screen, "village.safety.endDistribution")) return;
+                click(mc.screen, "village.safety.endDistribution");
+                advance(Step.WATCH_DISABLE);
+            }
+            case WATCH_DISABLE -> {
+                if (ticks < 10 || !ready(mc.screen, "village.safety.distribute")) return;
+                var server = mc.getSingleplayerServer();
+                task =
+                        server.submit(
+                                () -> {
+                                    var guard =
+                                            (TownsfolkEntity)
+                                                    server.overworld().getEntity(RESIDENT);
+                                    guard.setNoAi(true);
+                                    guard.getNavigation().stop();
+                                });
+                click(mc.screen, "gui.back");
+                advance(Step.WATCH_TRACES);
+            }
+            case WATCH_TRACES -> {
+                if (!ready(mc.screen, "village.watch.trace")) return;
+                Townsfolk.LOGGER.info("WATCH_UI_PASS previewed and toggled automatic deployment");
+                click(mc.screen, "village.watch.trace");
+                advance(Step.WATCH_OPTIONS);
             }
             case WATCH_OPTIONS -> {
                 if (ticks < 12) return;
@@ -1182,12 +1322,25 @@ public final class ResidentButtonsClient {
                                 && !branch.getAsJsonArray("cards").isEmpty(),
                         "Server did not return this resident's family tree");
                 if (step == Step.BRANCH) {
-                    click(mc.screen, "village.book.people.archive");
-                    advance(Step.ARCHIVE);
+                    if (ticks < 6 || !ready(mc.screen, "village.book.people.treeCenter")) return;
+                    wideBranch(branch);
+                    advance(Step.WIDE_BRANCH);
                 } else {
                     click(mc.screen, "village.book.people.treeBack");
                     advance(Step.DOSSIER);
                 }
+            }
+            case WIDE_BRANCH -> {
+                if (ticks < 6) return;
+                screenshot(mc, "resident-tree.png");
+                clickLabel(mc.screen, "+");
+                advance(Step.TREE_ZOOM);
+            }
+            case TREE_ZOOM -> {
+                if (ticks < 5) return;
+                click(mc.screen, "village.book.people.treeCenter");
+                click(mc.screen, "village.book.people.archive");
+                advance(Step.ARCHIVE);
             }
             case ARCHIVE -> {
                 var archive = treeReport(mc.screen);
@@ -1746,7 +1899,8 @@ public final class ResidentButtonsClient {
         }
         folk.moveTo(START.getX() + .5, 64, START.getZ() + .5, 90, 0);
         folk.setOnGround(true);
-        folk.setNoAi(true);
+        // A disabled guard is correctly excluded from the available shift roster.
+        folk.setNoAi(!WATCH);
         folk.setProfession(WATCH ? Profession.GUARD : Profession.FARMER);
         folk.setFemale(false);
         folk.setFolkName(NAME);
@@ -1784,6 +1938,63 @@ public final class ResidentButtonsClient {
             if (RESIDENT.toString().equals(row.get("id").getAsString())) return row;
         }
         throw new AssertionError("Resident missing from the ledger");
+    }
+
+    /** Display a large family without changing the saved roster used by the rest of the tour. */
+    private static void wideBranch(JsonObject branch) {
+        var cards = branch.getAsJsonArray("cards");
+        var focus = cards.get(0).getAsJsonObject();
+        String mother = new UUID(776, 100).toString(), father = new UUID(776, 101).toString();
+        String wife = new UUID(776, 107).toString();
+        focus.addProperty("mother", mother);
+        focus.addProperty("father", father);
+        focus.addProperty("born", 41);
+        var names =
+                List.of(
+                        "Людмила",
+                        "Александр",
+                        "Владимир",
+                        "Ирина",
+                        "Елена",
+                        "Николай",
+                        "Денис",
+                        "Ольга",
+                        "Михаил",
+                        "Нина");
+        var roles =
+                List.of(
+                        "mother",
+                        "father",
+                        "brother",
+                        "sister",
+                        "sister",
+                        "brother",
+                        "brother",
+                        "wife",
+                        "son",
+                        "daughter");
+        for (int i = 0; i < names.size(); i++) {
+            var p = new JsonObject();
+            boolean female = List.of(0, 3, 4, 7, 9).contains(i);
+            p.addProperty("id", new UUID(776, 100 + i).toString());
+            p.addProperty("role", roles.get(i));
+            p.addProperty("name", names.get(i) + (female ? " Серова" : " Серов"));
+            p.addProperty("female", female);
+            p.addProperty("skin", i % 4);
+            p.add(
+                    "label",
+                    com.eli.townsfolk.text.Text.json(
+                            (i >= 8
+                                            ? Profession.CHILD
+                                            : i % 2 == 0 ? Profession.FARMER : Profession.CHEF)
+                                    .displayName(female)));
+            p.addProperty("born", i < 2 ? i + 1 : i >= 8 ? 60 + i : 30 + i * 3);
+            if (i >= 2 && i < 7 || i >= 8) {
+                p.addProperty("mother", i >= 8 ? wife : mother);
+                p.addProperty("father", i >= 8 ? RESIDENT.toString() : father);
+            }
+            cards.add(p);
+        }
     }
 
     private static JsonObject treeReport(Screen screen) throws ReflectiveOperationException {

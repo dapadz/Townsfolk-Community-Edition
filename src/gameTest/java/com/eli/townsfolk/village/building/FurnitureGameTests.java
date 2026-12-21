@@ -6,6 +6,7 @@ import com.eli.townsfolk.entity.ModEntities;
 import com.eli.townsfolk.entity.SeatEntity;
 import com.eli.townsfolk.entity.TownsfolkEntity;
 import com.eli.townsfolk.entity.ai.SitGoal;
+import com.eli.townsfolk.entity.ai.nav.Passages;
 import com.eli.townsfolk.village.economy.Market;
 import com.eli.townsfolk.village.logistics.StorageAccess;
 import java.util.List;
@@ -122,6 +123,74 @@ public final class FurnitureGameTests {
                 SitGoal.standUp(guest);
                 guest.discard();
             }
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = "service_test")
+    public static void chairsRequireAnAisleAndRecheckItBeforeDismount(GameTestHelper h) {
+        var level = h.getLevel();
+        var room = room(h, BuildingType.GENERAL_STORE);
+        BlockPos chair = room.doorPos.south(2);
+        level.setBlockAndUpdate(chair, ModBlocks.CHAIR.get().defaultBlockState());
+        for (Direction side : Direction.Plane.HORIZONTAL)
+            level.setBlockAndUpdate(
+                    chair.relative(side), Blocks.CRAFTING_TABLE.defaultBlockState());
+        var guest = ModEntities.TOWNSFOLK.get().create(level);
+        guest.setNoAi(true);
+        guest.moveTo(chair.getX() + 1.5, chair.getY(), chair.getZ() - .5, 0, 0);
+        level.addFreshEntity(guest);
+        try {
+            BuildingScanner.refreshFully(level, room);
+            h.assertTrue(
+                    room.seats.contains(chair) && SitGoal.freeChair(guest, room) == null,
+                    "An enclosed seat was offered to a guest");
+            guest.setClaimedSeat(chair);
+            h.assertTrue(
+                    !SitGoal.tryTakeSeat(guest, chair, TownsfolkEntity.Action.SIT)
+                            && guest.getClaimedSeat() == null,
+                    "A guest kept a reservation after the aisle was blocked");
+            level.removeBlock(chair.north(), false);
+            guest.moveTo(chair.getX() + .5, chair.getY(), chair.getZ() - .5, 0, 0);
+            h.assertTrue(
+                    SitGoal.settle(guest, chair, TownsfolkEntity.Action.SIT),
+                    "Open aisle did not make the seat usable");
+            level.setBlockAndUpdate(chair.north(), Blocks.CRAFTING_TABLE.defaultBlockState());
+            level.removeBlock(chair.east(), false);
+            SitGoal.standUp(guest);
+            h.assertTrue(guest.blockPosition().equals(chair.east()), "Dismounted onto furniture");
+        } finally {
+            SitGoal.standUp(guest);
+            guest.discard();
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = "service_test")
+    public static void wineFurnitureIsNeitherAnAisleNorAPlatform(GameTestHelper h) {
+        var level = h.getLevel();
+        var room = room(h, BuildingType.GENERAL_STORE);
+        BlockPos p = room.doorPos.south(2);
+        for (String id :
+                List.of(
+                        "townsfolk:chair",
+                        "vinery:dark_cherry_big_table",
+                        "vinery:dark_cherry_shelf",
+                        "vinery:oak_wine_rack_small",
+                        "vinery:spruce_wine_rack_mid",
+                        "vinery:dark_cherry_wine_rack_big",
+                        "vinery:wine_box")) {
+            var block = BuiltInRegistries.BLOCK.getOptional(ResourceLocation.parse(id));
+            if (block.isEmpty()) continue;
+            level.setBlock(
+                    p,
+                    block.get().defaultBlockState(),
+                    Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+            h.assertTrue(
+                    Passages.obstructed(level, p)
+                            && Passages.stand(level, p, .6, 1.95) == null
+                            && Passages.stand(level, p.above(), .6, 1.95) == null,
+                    "Traversable furniture " + id);
         }
         h.succeed();
     }

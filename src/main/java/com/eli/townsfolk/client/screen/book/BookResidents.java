@@ -669,7 +669,8 @@ final class BookResidents {
                                 t("tree"),
                                 false,
                                 () -> tree.open(u.screen, id(p), -1)));
-        if (p.has("housingRequest")) body.note(component(p.get("housingRequest")));
+        if (p.has("familyStatus")) body.wrapped(component(p.get("familyStatus")));
+        else if (p.has("housingRequest")) body.note(component(p.get("housingRequest")));
         if (yes(p, "moving")) body.note(t("waitingMove"));
         if (p.has("guardian") && u.person(str(p, "guardian")) != null)
             body.note(t("custody", name(u.person(str(p, "guardian")))));

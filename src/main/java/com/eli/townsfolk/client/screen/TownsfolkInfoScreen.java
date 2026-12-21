@@ -4,6 +4,7 @@ import static com.eli.townsfolk.client.screen.book.BookUi.*;
 
 import com.eli.townsfolk.Townsfolk;
 import com.eli.townsfolk.client.ThoughtBubble;
+import com.eli.townsfolk.client.render.StreetTalk;
 import com.eli.townsfolk.client.screen.book.BookUi;
 import com.eli.townsfolk.client.screen.book.ResidentActions;
 import com.eli.townsfolk.client.screen.book.ResidentMapScreen;
@@ -15,6 +16,7 @@ import com.eli.townsfolk.network.book.VillageActionPayload;
 import com.eli.townsfolk.network.resident.RetinuePayload;
 import com.eli.townsfolk.network.resident.TalkPayload;
 import com.eli.townsfolk.village.building.BuildingType;
+import com.eli.townsfolk.village.community.Dialogue.Topic;
 import com.eli.townsfolk.village.economy.Economy;
 import com.eli.townsfolk.village.work.VillageAgenda;
 import com.google.gson.JsonArray;
@@ -45,9 +47,14 @@ public final class TownsfolkInfoScreen extends Screen {
         TALK
     }
 
-    private static final String[] QUESTIONS = {
-        "greet.730d04", "any_news.fbd206", "about_you.5c4698", "this_village.f1703e"
-    };
+    private static final List<Topic> OPENING =
+            List.of(Topic.GREETING, Topic.GOSSIP, Topic.THEMSELVES, Topic.VILLAGE);
+    private static final List<Topic> FOLLOW_UP =
+            List.of(Topic.WORK, Topic.FAMILY, Topic.PLACE, Topic.GOSSIP);
+
+    private record Turn(String question, List<Component> replies) {}
+
+    private static int sequence;
     private static final String[] SLOTS = {
         "tool.9a830c",
         "in_hand.17e3b7",
@@ -77,9 +84,11 @@ public final class TownsfolkInfoScreen extends Screen {
     private Tab tab = Tab.OVERVIEW;
     private JsonObject row = new JsonObject();
     private int refreshTicks;
-    private List<Component> heard = List.of();
+    private final List<Turn> history = new ArrayList<>();
     private int regard = -1;
-    private int question;
+    private int pending, waitTicks;
+    private boolean more;
+    private Topic question;
     private float scale = 1;
     private Box card, left, right;
     private PanelUi ui;
@@ -92,21 +101,44 @@ public final class TownsfolkInfoScreen extends Screen {
         folk = resident;
     }
 
-    public void heard(int entityId, int standing, List<Component> lines) {
-        if (entityId != folk.getId()) return;
-        heard = List.copyOf(lines);
+    public void heard(int entityId, int standing, int request, List<Component> lines) {
+        if (entityId != folk.getId() || pending != request || waitTicks == 0) return;
         regard = standing;
-        scroll.remove(Tab.TALK.name());
+        finish(lines);
+        more = question != Topic.PLACE && question != Topic.FAMILY && question != Topic.WORK;
     }
 
-    private void ask(int id) {
-        question = id;
-        PacketDistributor.sendToServer(new TalkPayload(folk.getId(), id));
+    private void finish(List<Component> lines) {
+        waitTicks = 0;
+        history.set(history.size() - 1, new Turn(history.getLast().question(), List.copyOf(lines)));
+        scroll.put(Tab.TALK.name(), Integer.MAX_VALUE);
+    }
+
+    private boolean nearby() {
+        return minecraft.player != null && minecraft.player.distanceToSqr(folk) <= 100;
+    }
+
+    private String prompt(Topic topic) {
+        if (topic == Topic.WORK && folk.getProfession() == Profession.PENSIONER)
+            return tr("village.talk.ask.past");
+        return tr("village.talk.ask." + topic.name().toLowerCase(Locale.ROOT));
+    }
+
+    private void ask(Topic topic) {
+        if (waitTicks != 0 || !nearby()) return;
+        question = topic;
+        pending = ++sequence;
+        waitTicks = 100;
+        if (history.size() >= 12) history.removeFirst();
+        history.add(new Turn(prompt(topic), List.of()));
+        scroll.put(Tab.TALK.name(), Integer.MAX_VALUE);
+        PacketDistributor.sendToServer(new TalkPayload(folk.getId(), topic.ordinal(), pending));
     }
 
     public void updateProfile(JsonObject data) {
         if (!folk.getUUID().toString().equals(str(data, "id"))) return;
         row = data;
+        if (data.has("regard")) regard = n(data, "regard");
     }
 
     public JsonObject profileData() {
@@ -120,6 +152,8 @@ public final class TownsfolkInfoScreen extends Screen {
 
     @Override
     public void tick() {
+        if (waitTicks > 0 && --waitTicks == 0)
+            finish(List.of(Component.translatable("village.talk.timeout")));
         if (!folk.isAlive() || folk.isRemoved()) {
             onClose();
             return;
@@ -134,7 +168,7 @@ public final class TownsfolkInfoScreen extends Screen {
     protected void init() {
         scale = (float) Math.min(1, Math.min(width / 556d, height / 306d));
         int logicalW = (int) (width / scale), logicalH = (int) (height / scale);
-        int w = Math.min(588, logicalW - 10), h = Math.min(305, logicalH - 10);
+        int w = Math.min(588, logicalW - 10), h = Math.min(329, logicalH - 10);
         card = new Box((logicalW - w) / 2, (logicalH - h) / 2, w, h);
         int rail = w / 3 + 5;
         left = new Box(card.x() + 5, card.y() + 28, rail, h - 56);
@@ -168,7 +202,6 @@ public final class TownsfolkInfoScreen extends Screen {
                             ? null
                             : () -> {
                                 tab = next;
-                                if (tab == Tab.TALK && heard.isEmpty()) ask(0);
                                 rebuildWidgets();
                             });
         }
@@ -219,19 +252,35 @@ public final class TownsfolkInfoScreen extends Screen {
                     });
         }
         if (tab == Tab.TALK) {
-            int cols = right.w() >= 332 ? 4 : 2;
-            for (int i = 0; i < QUESTIONS.length; i++) {
-                int id = i;
+            var topics = more ? FOLLOW_UP : OPENING;
+            int width = (right.w() - 10) / 3;
+            for (int i = 0; i < topics.size(); i++) {
+                Topic topic = topics.get(i);
                 button(
                         new Box(
-                                right.x() + 5 + (i % cols) * (right.w() - 8) / cols,
-                                right.bottom() - 24 - ((3 - i) / cols) * 21,
-                                (right.w() - 8) / cols - 2,
-                                18),
-                        old(QUESTIONS[i]),
-                        i == question,
-                        () -> ask(id));
+                                right.x() + 5 + i % 3 * width,
+                                right.bottom() - 46 + i / 3 * 21,
+                                width - 2,
+                                19),
+                        prompt(topic),
+                        false,
+                        waitTicks == 0 && nearby() ? () -> ask(topic) : null);
             }
+            button(
+                    new Box(right.x() + 5 + width, right.bottom() - 25, width - 2, 19),
+                    tr(more ? "village.talk.topics" : "village.talk.more"),
+                    false,
+                    waitTicks == 0 ? () -> more = !more : null);
+            button(
+                    new Box(right.x() + 5 + width * 2, right.bottom() - 25, width - 2, 19),
+                    tr("village.talk.bye"),
+                    false,
+                    this::onClose);
+            button(
+                    new Box(left.x() + 6, left.bottom() - 25, left.w() - 12, 19),
+                    StreetTalk.label(),
+                    false,
+                    StreetTalk::cycle);
         }
         controls.finish();
     }
@@ -304,13 +353,10 @@ public final class TownsfolkInfoScreen extends Screen {
         String[] family = fields(folk.getFamily());
         identity(values, family);
         Box content = right.inset(6);
-        if (tab == Tab.TALK)
-            content =
-                    new Box(
-                            content.x(),
-                            content.y(),
-                            content.w(),
-                            content.h() - (right.w() >= 332 ? 22 : 43));
+        if (tab == Tab.TALK) {
+            relationship(content);
+            content = new Box(content.x(), content.y() + 20, content.w(), content.h() - 64);
+        }
         Body body = new Body(content);
         switch (tab) {
             case OVERVIEW -> overview(body, values, family);
@@ -398,13 +444,14 @@ public final class TownsfolkInfoScreen extends Screen {
                 w - 16,
                 stats[17] == 0 ? RED : GREEN);
         y += 18;
-        Box map = new Box(x, y, w, inner.bottom() - y - 14);
+        int bottom = inner.bottom() - (tab == Tab.TALK ? 23 : 0);
+        Box map = new Box(x, y, w, bottom - y - 14);
         terrain.draw(ui, map, folk, row, 2);
         ui.hit(map, this::openMap);
         if (ui.tooltip.isEmpty()) ui.tip(map, people("locate"));
         String place = folk.blockPosition().toShortString();
         if (!folk.getVillageName().isBlank()) place = folk.getVillageName() + " · " + place;
-        ui.text(place, x, inner.bottom() - 9, w, CYAN);
+        ui.text(place, x, bottom - 9, w, CYAN);
     }
 
     private static String health(float value) {
@@ -555,6 +602,7 @@ public final class TownsfolkInfoScreen extends Screen {
         if (row.has("roomX"))
             lodging = people("bed") + " · " + workPosition(row, "room").toShortString();
         String address = lodging;
+        boolean retired = row.has("formerTrade");
         body.add(
                 45,
                 b -> {
@@ -568,39 +616,35 @@ public final class TownsfolkInfoScreen extends Screen {
                     place(new Box(b.x(), b.y() + 3, w, 39), "red_bed", title, home, address);
                     place(
                             new Box(b.x() + w + 3, b.y() + 3, w, 39),
-                            child ? "book" : "crafting_table",
-                            people(key),
-                            work,
-                            place);
+                            retired ? "clock" : child ? "book" : "crafting_table",
+                            retired ? profile("former") : people(key),
+                            retired ? component(row.get("formerTrade")) : work,
+                            retired
+                                    ? folk.getProfession().displayName(folk.isFemale()).getString()
+                                    : place);
                 });
         if (yes(row, "moving") && yes(row, "home")) body.note(people("waitingMove"), GOLD);
         body.note(component(row.get("roomStatus")), CYAN);
         body.note(component(row.get("rentLine")), GREEN);
         body.note(component(row.get("meeting")), CYAN);
-        for (var item : array(row, "habits")) body.note(component(item), MUTED);
-        body.section("potion", tr("village.health.chart"));
-        for (String line : folk.chart().getString().split("\\n")) body.note(line, INK);
         body.section("golden_apple", people("family"));
         String spouse = family.length >= 4 ? family[1] : "";
         int children = family.length >= 4 ? parse(family[3]) : 0;
-        var relatives =
-                array(row, "familyNames").asList().stream()
-                        .map(BookUi::component)
-                        .filter(
-                                name ->
-                                        spouse.isBlank()
-                                                || !name.equals(spouse)
-                                                        && !name.startsWith(spouse + " "))
-                        .toList();
         if (row.has("partnerName"))
             body.pair(people(folk.isFemale() ? "groom" : "bride"), str(row, "partnerName"), GOLD);
         if (!spouse.isBlank()) body.pair(people(folk.isFemale() ? "husband" : "wife"), spouse, INK);
         if (children > 0) body.note(tr("text.townsfolk.ui.children", children), MUTED);
-        if (!relatives.isEmpty()) body.note(String.join(" · ", relatives), INK);
-        else if (spouse.isBlank() && children <= 0 && !row.has("partnerName"))
-            body.note(people("noFamily"), MUTED);
+        if (spouse.isBlank() && children <= 0 && !row.has("partnerName"))
+            body.note(
+                    array(row, "familyNames").isEmpty()
+                            ? people("noFamily")
+                            : array(row, "familyNames").asList().stream()
+                                    .map(BookUi::component)
+                                    .limit(2)
+                                    .collect(java.util.stream.Collectors.joining(" · ")),
+                    MUTED);
         if (row.has("familyCash")) body.note(people("familyBalance", money("familyCash")), GREEN);
-        inventory(body);
+        if (row.has("familyStatus")) body.note(component(row.get("familyStatus")), GOLD);
     }
 
     public static String buildingTitle(JsonObject data, String key) {
@@ -849,6 +893,16 @@ public final class TownsfolkInfoScreen extends Screen {
                             ? tr("village.law.terms", n(row, "criminalTerms"), n(row, "served"))
                             : tr("village.evening.served", n(row, "served")),
                     GOLD);
+        if (!array(row, "habits").isEmpty()) {
+            body.section("honey_bottle", profile("habits"));
+            for (var item : array(row, "habits")) body.note(component(item), INK);
+        }
+        if (!array(row, "familyNames").isEmpty()) {
+            body.section("golden_apple", people("family"));
+            for (var relative : array(row, "familyNames")) body.note(component(relative), CYAN);
+        }
+        body.section("potion", tr("village.health.chart"));
+        for (String line : folk.chart().getString().split("\\n")) body.note(line, INK);
         inventory(body);
     }
 
@@ -906,8 +960,10 @@ public final class TownsfolkInfoScreen extends Screen {
         }
     }
 
-    private void talk(Body body) {
-        if (regard >= 0) {
+    private void relationship(Box area) {
+        if (!nearby()) {
+            ui.text(tr("village.talk.near"), area.x(), area.y(), area.w(), GOLD);
+        } else if (regard >= 0) {
             String standing =
                     old(
                             regard >= 90
@@ -923,29 +979,55 @@ public final class TownsfolkInfoScreen extends Screen {
                                                                     : regard > 0
                                                                             ? "a_face_they_know.7b3d21"
                                                                             : "a_stranger.a75308");
-            body.add(20, b -> meter(b, profile("reputation"), standing, regard / 100f, GREEN));
+            meter(
+                    new Box(area.x(), area.y(), area.w(), 16),
+                    profile("reputation"),
+                    standing,
+                    regard / 100f,
+                    GREEN);
+        } else ui.text(folk.getFullName(), area.x(), area.y(), area.w(), CYAN);
+    }
+
+    private void talk(Body body) {
+        if (history.isEmpty()) {
+            body.section("writable_book", tr("village.talk.start", folk.getFolkName()));
+            body.note(tr("village.talk.hint"), MUTED);
+            return;
         }
-        body.section("writable_book", old(QUESTIONS[question]));
-        if (heard.isEmpty()) body.note(old("ask_them_something.ebe6c3"), MUTED);
-        for (Component reply : heard) {
-            var lines = font.split(reply, body.area.w() - 19);
-            body.add(
-                    lines.size() * 12 + 12,
-                    b -> {
-                        ui.fill(new Box(b.x(), b.y(), b.w(), b.h() - 4), SELECT);
-                        int y = b.y() + 6;
-                        for (var line : lines) {
-                            ui.g.drawString(
-                                    font,
-                                    line,
-                                    b.x() + 7,
-                                    y,
-                                    reply.getString().startsWith("-") ? MUTED : INK,
-                                    false);
-                            y += 12;
-                        }
-                    });
+        for (Turn turn : history) {
+            speech(body, true, List.of(Component.literal(turn.question())));
+            speech(
+                    body,
+                    false,
+                    turn.replies().isEmpty() ? List.of(Component.literal("…")) : turn.replies());
         }
+    }
+
+    private void speech(Body body, boolean player, List<Component> messages) {
+        String name = player ? tr("village.talk.you") : folk.getFullName();
+        int max = body.area.w() - 51;
+        var lines = messages.stream().flatMap(line -> font.split(line, max).stream()).toList();
+        int width =
+                Math.min(
+                                max,
+                                Math.max(
+                                        font.width(name),
+                                        lines.stream().mapToInt(font::width).max().orElse(0)))
+                        + 14;
+        body.add(
+                24 + lines.size() * 12,
+                b -> {
+                    int x = player ? b.right() - width : b.x();
+                    int color = player ? GOLD : CYAN;
+                    ui.fill(new Box(x, b.y(), width, b.h() - 4), player ? 0xff433928 : SELECT);
+                    ui.fill(new Box(player ? b.right() - 2 : x, b.y(), 2, b.h() - 4), color);
+                    ui.text(name, x + 7, b.y() + 4, width - 14, color);
+                    int y = b.y() + 16;
+                    for (var line : lines) {
+                        ui.g.drawString(font, line, x + 7, y, INK, false);
+                        y += 12;
+                    }
+                });
     }
 
     private static int parse(String value) {

@@ -19,6 +19,7 @@ import com.eli.townsfolk.village.farming.Stock;
 import com.eli.townsfolk.village.security.PatrolBeat;
 import com.eli.townsfolk.village.security.StreetRoute;
 import com.eli.townsfolk.village.security.VillageWatch;
+import com.eli.townsfolk.village.security.WatchDeployment;
 import com.eli.townsfolk.village.security.WatchOrders;
 import com.eli.townsfolk.village.work.ResidentRoutine;
 import com.eli.townsfolk.village.work.WorkState;
@@ -26,6 +27,7 @@ import com.eli.townsfolk.world.LoadedChunks;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.TreeMap;
 import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
@@ -56,6 +58,7 @@ public class GuardPatrolGoal extends AbstractWorkGoal {
     private long nextPreview;
     private WatchOrders orders = WatchOrders.DEFAULT;
     private ResidentRoutine.GuardShift shift;
+    private @Nullable WatchDeployment deployment;
     private int activeIndex = -1;
     private @Nullable BlockPos destination;
     private @Nullable BlockPos skipped;
@@ -125,6 +128,9 @@ public class GuardPatrolGoal extends AbstractWorkGoal {
                 && this.folk.getVillage() != null
                 && this.orders == this.folk.getVillage().watch.orders(this.folk.getUUID())
                 && this.shift == ResidentRoutine.guardShift(this.folk)
+                && Objects.equals(
+                        deployment,
+                        this.folk.getVillage().watch.assignment(level(), folk.getUUID()))
                 && this.folk.getTarget() == null
                 && (this.folk.tickCount % 20 != 0 || !Events.excusedFromWork(this.folk));
     }
@@ -151,10 +157,9 @@ public class GuardPatrolGoal extends AbstractWorkGoal {
             dismount();
             horseWaitUntil = 0;
         }
-        skipped = null;
-        reason = "";
         activeIndex = -1;
         if (orders != previousOrders
+                || !Objects.equals(deployment, village.watch.assignment(level(), folk.getUUID()))
                 || shift != previousShift
                 || folk.getPost() == null && mode.equals("post")
                 || route.isEmpty()
@@ -172,6 +177,9 @@ public class GuardPatrolGoal extends AbstractWorkGoal {
     private void buildRoute(Village village) {
         List<BlockPos> previous = List.copyOf(route);
         route.clear();
+        skipped = null;
+        reason = "";
+        deployment = village.watch.assignment(level(), folk.getUUID());
         folk.consumeAssignmentChange();
         boolean applies = orders.applies(shift);
         manual = applies && !orders.points().isEmpty();
@@ -189,10 +197,17 @@ public class GuardPatrolGoal extends AbstractWorkGoal {
         } else {
             BlockPos district = applies ? orders.district() : null;
             boolean relief = shift == ResidentRoutine.GuardShift.RELIEF;
-            BlockPos post =
-                    district == null && !relief
-                            ? claimPost(village, village.buildingsOf(BuildingType.GUARD_POST))
-                            : null;
+            BlockPos post = null;
+            if (district == null) {
+                if (deployment == null) {
+                    if (!relief)
+                        post = claimPost(village, village.buildingsOf(BuildingType.GUARD_POST));
+                } else if (deployment.duty() == WatchDeployment.Duty.POST) {
+                    post = deployment.center();
+                } else if (deployment.duty() == WatchDeployment.Duty.AREA) {
+                    district = deployment.center();
+                }
+            }
             folk.setPost(post);
             PatrolBeat beat =
                     PatrolBeat.automatic(
@@ -215,20 +230,22 @@ public class GuardPatrolGoal extends AbstractWorkGoal {
      * Preview only validated street segments. Each request is independent of the live navigation.
      */
     private void updatePlan() {
-        if (route.size() < 2) return;
+        // Never join the neighbours of a rejected manual stop with an invented shortcut.
+        var stops = manual ? orders.points() : route;
+        if (stops.size() < 2) return;
         long now = level().getGameTime();
         if (now < nextPreview || !requireVillage().watch.reservePreview(folk.getUUID(), now))
             return;
         int index = previewIndex;
-        int legs = route.size() == 2 ? 1 : route.size();
+        int legs = stops.size() == 2 ? 1 : stops.size();
         previewIndex = (index + 1) % legs;
         nextPreview = now + (previewIndex == 0 ? 160 : 10);
         var leg =
                 StreetRoute.between(
                         level(),
                         requireVillage(),
-                        route.get(index),
-                        route.get((index + 1) % route.size()));
+                        stops.get(index),
+                        stops.get((index + 1) % stops.size()));
         if (leg.isEmpty()) plan.remove(index);
         else plan.put(index, leg);
         trace(destination);
@@ -586,6 +603,10 @@ public class GuardPatrolGoal extends AbstractWorkGoal {
         } else if (this.phase == Phase.ACT && previous != Phase.ACT) {
             if (activeIndex >= 0 && route.get(activeIndex).equals(this.target)) {
                 arrived++;
+                if (this.target.equals(skipped)) {
+                    skipped = null;
+                    reason = "";
+                }
                 requireVillage().watch.visited(level(), feet());
                 trace(this.target);
             }
@@ -767,7 +788,10 @@ public class GuardPatrolGoal extends AbstractWorkGoal {
             if (activeIndex == 0) arrived = 0;
             BlockPos point = route.get(routeIndex);
             routeIndex = (routeIndex + 1) % route.size();
-            if (isBlacklisted(point)) continue;
+            if (isBlacklisted(point)) {
+                skip(point, "path");
+                continue;
+            }
             if (!StreetRoute.walkable(level(), village, point)) {
                 skip(point, problem(point));
                 refreshRouteAt = Math.min(refreshRouteAt, level().getGameTime() + 100);
@@ -787,7 +811,7 @@ public class GuardPatrolGoal extends AbstractWorkGoal {
 
     @Override
     protected boolean withinReach(BlockPos point) {
-        return StreetRoute.exposed(level(), requireVillage(), feet()) && super.withinReach(point);
+        return super.withinReach(point) && StreetRoute.walkable(level(), requireVillage(), feet());
     }
 
     @Override

@@ -2,7 +2,7 @@
 
 [Руководство](../README.ru.md) · [English](building.md) · [Участие в проекте](../../CONTRIBUTING.ru.md)
 
-**2.0.0 — The City Watch** рассчитана на Minecraft 1.21.1. Используйте JDK 21 и [Gradle Wrapper 9.2.1](../../gradle/wrapper/gradle-wrapper.properties) из репозитория. Версии мода, Minecraft и NeoForge 21.1.268 заданы в [gradle.properties](../../gradle.properties). В [сценарии сборки](../../build.gradle) определены параметры запуска и упаковки.
+**2.0.1 — The City Watch** рассчитана на Minecraft 1.21.1. Используйте JDK 21 и [Gradle Wrapper 9.2.1](../../gradle/wrapper/gradle-wrapper.properties) из репозитория. Версии мода, Minecraft и NeoForge 21.1.268 заданы в [gradle.properties](../../gradle.properties). В [сценарии сборки](../../build.gradle) определены параметры запуска и упаковки.
 
 ## Сборка из исходников
 
@@ -22,8 +22,8 @@ export PATH="$JAVA_HOME/bin:$PATH"
 
 | Результат | Расположение |
 | --- | --- |
-| Мод для клиента и сервера | `build/libs/townsfolk-ce-2.0.0-mc1.21.1-neoforge.jar` |
-| Архив исходников для проверки | `build/distributions/townsfolk-ce-2.0.0-review-sources.zip` |
+| Мод для клиента и сервера | `build/libs/townsfolk-ce-2.0.1-mc1.21.1-neoforge.jar` |
+| Архив исходников для проверки | `build/distributions/townsfolk-ce-2.0.1-review-sources.zip` |
 | Отчёт JUnit | `build/reports/tests/test/index.html` |
 | Документация API | `build/docs/javadoc/index.html` |
 
@@ -34,12 +34,12 @@ export PATH="$JAVA_HOME/bin:$PATH"
 Следующие команды используют JDK и `unzip`. Они показывают содержимое JAR, выводят метаданные и проверяют целостность ZIP.
 
 ```sh
-jar tf build/libs/townsfolk-ce-2.0.0-mc1.21.1-neoforge.jar
-unzip -p build/libs/townsfolk-ce-2.0.0-mc1.21.1-neoforge.jar META-INF/neoforge.mods.toml
-unzip -tq build/distributions/townsfolk-ce-2.0.0-review-sources.zip
+jar tf build/libs/townsfolk-ce-2.0.1-mc1.21.1-neoforge.jar
+unzip -p build/libs/townsfolk-ce-2.0.1-mc1.21.1-neoforge.jar META-INF/neoforge.mods.toml
+unzip -tq build/distributions/townsfolk-ce-2.0.1-review-sources.zip
 ```
 
-1. Сверьте в метаданных `townsfolk`, `Townsfolk Community Edition`, `2.0.0` и Eli. Убедитесь в наличии `META-INF/LICENSE` и `META-INF/NOTICE`. Проверьте отсутствие классов GameTest и исходного JAR оригинального мода.
+1. Сверьте в метаданных `townsfolk`, `Townsfolk Community Edition`, `2.0.1` и Eli. Убедитесь в наличии `META-INF/LICENSE` и `META-INF/NOTICE`. Проверьте отсутствие классов GameTest и исходного JAR оригинального мода.
 2. Проверьте состав ZIP. Задача `reviewSources` собирает по списку исходники, ресурсы, Gradle Wrapper, документацию, инструменты разработки и шаблоны GitHub. JAR для Gradle Wrapper должен находиться в `gradle/wrapper/`. Проверьте, все ли исходники на месте и нет ли случайно попавших в архив локальных файлов.
 3. Распакуйте ZIP в пустой каталог, повторите там сборку и [тесты](testing.ru.md). Сравните оба комплекта архивов с помощью `shasum -a 256` или `Get-FileHash` в PowerShell. Перед передачей файлов выясните причину расхождений.
 

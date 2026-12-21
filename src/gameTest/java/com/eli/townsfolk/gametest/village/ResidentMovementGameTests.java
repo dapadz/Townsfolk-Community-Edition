@@ -4,6 +4,7 @@ import static com.eli.townsfolk.gametest.village.VillageTestScene.ROOM;
 
 import com.eli.townsfolk.entity.Profession;
 import com.eli.townsfolk.entity.TownsfolkEntity;
+import com.eli.townsfolk.entity.ai.EverydayGoal;
 import com.eli.townsfolk.entity.ai.farming.PenFinder;
 import com.eli.townsfolk.entity.ai.nav.NavigationTargets;
 import com.eli.townsfolk.entity.ai.nav.RoadPathNavigation;
@@ -23,6 +24,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.protocol.game.ClientboundMoveEntityPacket;
 import net.minecraft.network.protocol.game.ClientboundTeleportEntityPacket;
 import net.minecraft.server.level.ServerEntity;
+import net.minecraft.world.entity.ai.goal.GoalSelector;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ChunkPos;
@@ -213,10 +215,7 @@ public final class ResidentMovementGameTests {
         h.succeed();
     }
 
-    @GameTest(template = ROOM, batch = "workplace_diagnostics")
-    public static void registeredUnloadedWorkplaceIsDistinctFromMissing(GameTestHelper h) {
-        VillageTestScene s = new VillageTestScene(h);
-        TownsfolkEntity farmer = s.folk(Profession.FARMER, 3, 5);
+    private static BlockPos registerUnloadedFarm(VillageTestScene s) {
         BlockPos distant = s.at(0, 2, 0).offset(2048, 0, 2048);
         Building farm =
                 new Building(
@@ -228,6 +227,14 @@ public final class ResidentMovementGameTests {
                         false);
         s.village.buildings.put(distant.asLong(), farm);
         s.village.invalidateCaches();
+        return distant;
+    }
+
+    @GameTest(template = ROOM, batch = "workplace_diagnostics")
+    public static void registeredUnloadedWorkplaceIsDistinctFromMissing(GameTestHelper h) {
+        VillageTestScene s = new VillageTestScene(h);
+        TownsfolkEntity farmer = s.folk(Profession.FARMER, 3, 5);
+        BlockPos distant = registerUnloadedFarm(s);
         h.assertTrue(
                 ProfessionBuildings.workplace(farmer) == null
                         && farmer.getWorkState() == WorkState.UNLOADED,
@@ -238,6 +245,32 @@ public final class ResidentMovementGameTests {
                         && s.village.farms.pinned(farmer.getUUID()),
                 "Unloading the farm erased a pinned assignment");
         s.cleanUp();
+        h.succeed();
+    }
+
+    @GameTest(template = ROOM, batch = "commute_lifecycle")
+    public static void failedCommuteSurvivesExtraSelectorTick(GameTestHelper h) {
+        VillageTestScene s = new VillageTestScene(h);
+        try {
+            s.level.setDayTime(s.village.workStart - 50);
+            var farmer = s.folk(Profession.FARMER, 3, 5);
+            s.village.farms.assign(farmer.getUUID(), registerUnloadedFarm(s).asLong());
+            var commute = new EverydayGoal(farmer, false);
+            var selector = new GoalSelector(() -> s.level.getProfiler());
+            selector.addGoal(0, commute);
+            selector.tick();
+            h.assertTrue(
+                    farmer.getPersistentData().contains("townsfolk:commute")
+                            && !commute.canContinueToUse(),
+                    "Expected the commute to start and fail at the unloaded farm");
+            selector.tickRunningGoals(false);
+            selector.tick();
+            h.assertTrue(
+                    farmer.getNavigation().isDone() && farmer.getWorkStatus().getString().isEmpty(),
+                    "The failed commute left an active route or status");
+        } finally {
+            s.cleanUp();
+        }
         h.succeed();
     }
 

@@ -1,4 +1,4 @@
-# Configure Townsfolk CE 2.0.0
+# Configure Townsfolk CE 2.0.1
 
 NeoForge creates **`config/townsfolk-common.toml`** in the game instance or server directory. In single-player, edit the instance that opens the world. In multiplayer, the host's settings control the simulation. Each installation has its own file.
 

@@ -1,4 +1,4 @@
-# Команды · Townsfolk CE 2.0.0
+# Команды · Townsfolk CE 2.0.1
 
 [Руководство](../README.ru.md) · [English](commands.md) · [Профессии](professions.ru.md) · [Здания](buildings.ru.md) · [Предметы и рецепты](items.ru.md) · [Производственные цепочки](production-chains.ru.md)
 

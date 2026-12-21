@@ -14,12 +14,15 @@ import com.eli.townsfolk.village.family.FamilyBedPlanner.Plan;
 import com.eli.townsfolk.village.work.WorkState;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Random;
 import java.util.Set;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
@@ -49,6 +52,10 @@ public final class FamilyHousing {
         boolean married;
         int balance, fatherTenths, motherTenths, unhappyDays;
         long checkedDay = Long.MIN_VALUE;
+        int weddingDelays;
+        long weddingRetry;
+        long nextBirthDay = -1;
+        Component birthStatus = Component.empty();
         @Nullable Long home;
         final Set<UUID> members = new LinkedHashSet<>();
         final Set<Long> held = new LinkedHashSet<>();
@@ -89,10 +96,44 @@ public final class FamilyHousing {
             row.addProperty("a", f.father.toString());
             row.addProperty("b", f.mother.toString());
             row.addProperty("married", f.married);
+            row.add("familyStatus", Text.json(status(f)));
             if (f.home != null) row.addProperty("home", f.home);
             if (!Text.isEmpty(f.request)) row.add("request", Text.json(f.request));
             out.add(row);
         }
+    }
+
+    public Component status(UUID id) {
+        Family f = pair(id);
+        return f == null ? Component.empty() : status(f);
+    }
+
+    private Component status(Family f) {
+        if (!village.roster.containsKey(f.father) || !village.roster.containsKey(f.mother))
+            return Text.t("village.family.partner_missing");
+        if (!Text.isEmpty(f.request)) return f.request;
+        if (f.married) {
+            if (f.nextBirthDay > village.lastSocialDay)
+                return Text.t("village.family.resting", Calendar.describe(f.nextBirthDay));
+            if (f.held.isEmpty()) return Text.t("village.family.checking");
+            return Text.isEmpty(f.birthStatus) ? Text.t("village.family.reserved") : f.birthStatus;
+        }
+        if (f.father.equals(village.weddingGroom) && !village.weddingHeld)
+            return Text.t("village.family.booked", Calendar.describe(village.weddingDay));
+        if (f.held.isEmpty()) return Text.t("village.family.checking");
+        return Text.t("village.family.queued");
+    }
+
+    /** Give another couple the next slot after two postponements while preserving the home. */
+    public boolean yieldWedding(UUID groom, long day) {
+        Family family = families.get(groom);
+        if (family == null || family.married) return false;
+        family.weddingRetry = day + 1;
+        if (++family.weddingDelays < 2) return false;
+        family.weddingDelays = 0;
+        families.remove(groom);
+        families.put(groom, family);
+        return true;
     }
 
     public boolean engaged(UUID id) {
@@ -148,6 +189,29 @@ public final class FamilyHousing {
         release(f);
         families.remove(f.father);
         offeredCapacity.clear();
+    }
+
+    private boolean registered(@Nullable UUID id) {
+        return id != null
+                && (village.roster.containsKey(id)
+                        || village.onExpedition(id)
+                        || village.hiring.awaitingJoin(id));
+    }
+
+    /** The persistent roster includes residents whose chunks are currently unloaded. */
+    public void clearMissingEngagements() {
+        if (!village.weddingHeld
+                && village.weddingDay >= 0
+                && (!registered(village.weddingGroom) || !registered(village.weddingBride))) {
+            VillageManager.clearBanns(village);
+        }
+        for (Family family : List.copyOf(families.values())) {
+            if (family.married) continue;
+            boolean fatherKnown = registered(family.father);
+            if (fatherKnown && registered(family.mother)) continue;
+            village.meetings.remove(fatherKnown ? family.mother : family.father);
+            endEngagement(family.father);
+        }
     }
 
     public void married(TownsfolkEntity father, TownsfolkEntity mother) {
@@ -526,12 +590,16 @@ public final class FamilyHousing {
      */
     public @Nullable Couple review(
             ServerLevel level, VillageManager manager, long day, boolean calendarFree) {
+        clearMissingEngagements();
         offeredCapacity.clear();
         for (Building home : village.buildings.values()) {
             if (Village.isFamilyHome(home.type))
                 offeredCapacity.put(home.framePos.asLong(), home.beds.size());
         }
-        if (!village.weddingHeld && village.weddingGroom != null && village.weddingBride != null) {
+        if (village.weddingDay >= 0
+                && !village.weddingHeld
+                && village.weddingGroom != null
+                && village.weddingBride != null) {
             engage(village.weddingGroom, village.weddingBride);
         }
         for (var person : village.residents()) {
@@ -545,6 +613,7 @@ public final class FamilyHousing {
         for (UUID applicant : List.copyOf(moves))
             if (moves.contains(applicant)) rehouse(level, applicant);
         Couple next = null;
+        var fullHomes = new LinkedHashMap<Family, Couple>();
         for (Family family : List.copyOf(families.values())) {
             if (!(level.getEntity(family.father) instanceof TownsfolkEntity a)
                     || !(level.getEntity(family.mother) instanceof TownsfolkEntity b)) continue;
@@ -567,26 +636,152 @@ public final class FamilyHousing {
             if (married && separate(manager, family, a, b, day)) continue;
             if (a.getProfession() == Profession.GUARD || b.getProfession() == Profession.GUARD)
                 continue;
-            if (!married && family.father.equals(village.weddingGroom) && !family.held.isEmpty())
-                continue;
-            if (!married && (!calendarFree || next != null)) {
-                if (!family.held.isEmpty()) release(family);
-                continue;
-            }
             if (a.isSleeping() || b.isSleeping() || a.isPassenger() || b.isPassenger()) continue;
+            // The calendar serializes ceremonies only. Prepare the other homes now, so a late
+            // couple cannot prevent the town from discovering a shortage or booking the next flat.
+            if (!married && !family.held.isEmpty()) {
+                boolean scheduled = family.father.equals(village.weddingGroom);
+                if (!bookingIntact(level, family)) {
+                    release(family);
+                    if (scheduled) {
+                        VillageManager.clearBanns(village);
+                        yieldWedding(family.father, day);
+                        calendarFree = true;
+                    }
+                } else if (scheduled
+                        || !calendarFree
+                        || next != null
+                        || family.weddingRetry > day) {
+                    continue;
+                }
+            }
+            // Before granting a new date, repeat the actual route checks even for a saved booking.
+            boolean mayBook = calendarFree && next == null && family.weddingRetry <= day;
             Plan plan = plan(level, manager, day, family, a, b);
             if (plan == null) continue;
             if (married) {
                 settle(family, plan, level);
+                if (plan.spare() == null) fullHomes.put(family, new Couple(a, b));
             } else {
                 release(family);
                 family.home = plan.home().framePos.asLong();
                 for (BlockPos bed : plan.beds().values()) reserve(family, bed);
                 reserve(family, plan.spare());
-                if (calendarFree && next == null) next = new Couple(a, b);
+                if (mayBook) next = new Couple(a, b);
             }
         }
+        // Couples and dependants have priority over a voluntary move by a grown child.
+        for (var entry : fullHomes.entrySet()) {
+            Family family = entry.getKey();
+            var a = entry.getValue().father();
+            var b = entry.getValue().mother();
+            var home = village.buildings.get(family.home);
+            if (home == null) continue;
+            Component message =
+                    moveAdultOut(level, family, home, b)
+                            ? Component.empty()
+                            : BedUse.of(home.type) == BedUse.WORKER
+                                    ? workshopRequest(a, b, home, family.members.size() + 1)
+                                    : Text.t(
+                                            "village.family.child_bed",
+                                            a.getFullName(),
+                                            b.getFullName(),
+                                            home.doorPos.toShortString());
+            request(family, message, manager, day);
+        }
         return next;
+    }
+
+    private boolean bookingIntact(ServerLevel level, Family family) {
+        Building home = village.buildings.get(family.home);
+        if (home == null) return false;
+        for (long key : family.held) {
+            BlockPos bed = BlockPos.of(key);
+            UUID owner = village.bedOwners.get(key);
+            if (owner != null
+                    && !family.partner(owner)
+                    && !village.historyFamily
+                            .dependents(family.father, family.mother)
+                            .contains(owner)) return false;
+            if (reservations.get(key) != family
+                    || !home.beds.contains(bed)
+                    || !BedUse.owns(village, home, bed)
+                    || HomeBeds.removed(level, bed)
+                    || village.guestBeds.containsKey(bed)
+                    || village.medicalBeds.containsKey(bed)
+                    || village.cellOwners.containsKey(bed)) return false;
+        }
+        return true;
+    }
+
+    /** A grown child may leave a full home only once a reachable replacement is secured. */
+    private boolean moveAdultOut(
+            ServerLevel level, Family family, Building home, TownsfolkEntity mother) {
+        if (village.homeOf(family.father) != home
+                || village.homeOf(family.mother) != home
+                || home.beds.stream().anyMatch(bed -> !village.bedOwners.containsKey(bed.asLong())))
+            return false;
+        for (BlockPos bed : home.beds) {
+            UUID id = village.bedOwners.get(bed.asLong());
+            if (family.partner(id)
+                    || village.homeOf(id) != home
+                    || reserved(bed.asLong())
+                    || !bed.equals(village.bedOf(id))
+                    || !BedUse.owns(village, home, bed)
+                    || village.medicalBeds.containsKey(bed)
+                    || village.guestBeds.containsKey(bed)
+                    || village.cellOwners.containsKey(bed)) continue;
+            TownsfolkEntity adult = independentChild(level, family, id);
+            if (adult == null || !HomeBeds.usableCradle(mother, home, bed)) continue;
+            Building target = workplace(adult);
+            if (target == home) continue;
+            Plan relocation = planner.relocation(level, Map.of(id, adult), home, target);
+            if (relocation == null) continue;
+            BlockPos replacement = relocation.beds().get(id);
+            moves.remove(id);
+            protectedHomes.remove(id);
+            family.members.remove(id);
+            village.releaseBed(id);
+            reserve(family, bed);
+            village.assignHome(id, relocation.home(), replacement);
+            adult.setHomeBed(replacement);
+            village.record(
+                    Calendar.day(level),
+                    VillageEvent.Kind.NOTE,
+                    Text.t(
+                            "village.family.moved_out",
+                            adult.getFullName(),
+                            relocation.home().doorPos.toShortString()));
+            return true;
+        }
+        return false;
+    }
+
+    private @Nullable TownsfolkEntity independentChild(ServerLevel level, Family family, UUID id) {
+        ResidentRecord record = village.roster.get(id);
+        if (record == null
+                || record.spouse != null
+                || village.fixedHomes.contains(id)
+                || boundToWorkshop(id)
+                || pair(id) != null
+                || !village.historyFamily.caredBy(record, family.father)
+                        && !village.historyFamily.caredBy(record, family.mother)) return null;
+        if (!(level.getEntity(id) instanceof TownsfolkEntity adult)
+                || adult.getVillage() != village
+                || !adult.isAlive()
+                || adult.isChild()
+                || adult.isMarried()
+                || adult.isSleeping()
+                || adult.isPassenger()
+                || adult.isIll()
+                || adult.isJailed()
+                || adult.isUnderArrest()
+                || adult.isAwaitingJudgement()
+                || village.onExpedition(id)
+                || !adult.getProfession().isResidentRole()
+                || adult.getProfession() == Profession.GUARD
+                || !village.historyFamily.dependents(id, null).isEmpty()) return null;
+        return adult;
     }
 
     /**
@@ -609,6 +804,9 @@ public final class FamilyHousing {
         // unloaded home leaves the booking intact for the next ceremony check.
         if (plan == null) return false;
         family.married = true;
+        family.weddingDelays = 0;
+        family.weddingRetry = 0;
+        family.nextBirthDay = day + 1;
         settle(family, plan, level);
         return true;
     }
@@ -658,25 +856,7 @@ public final class FamilyHousing {
         }
         var result = planner.plan(level, family, a, b, required);
         if (result instanceof Plan plan) {
-            request(
-                    family,
-                    plan.spare() != null
-                            ? Component.empty()
-                            : required == null
-                                    ? Text.t(
-                                            "village.family.child_bed",
-                                            a.getFullName(),
-                                            b.getFullName(),
-                                            plan.home().doorPos.toShortString())
-                                    : Text.t(
-                                            "village.family.expand",
-                                            a.getFullName(),
-                                            b.getFullName(),
-                                            required.type.displayName,
-                                            required.doorPos.toShortString(),
-                                            plan.beds().size() + 1),
-                    manager,
-                    day);
+            if (plan.spare() != null) request(family, Component.empty(), manager, day);
             return plan;
         }
         if (!(result instanceof FamilyBedPlanner.Shortage shortage)) return null;
@@ -686,16 +866,53 @@ public final class FamilyHousing {
                 family,
                 required == null
                         ? Text.t("village.family.waiting", a.getFullName(), b.getFullName(), needed)
-                        : Text.t(
-                                "village.family.expand",
-                                a.getFullName(),
-                                b.getFullName(),
-                                required.type.displayName,
-                                required.doorPos.toShortString(),
-                                needed),
+                        : workshopRequest(a, b, required, needed),
                 manager,
                 day);
         return null;
+    }
+
+    private Component workshopRequest(
+            TownsfolkEntity a, TownsfolkEntity b, Building home, int needed) {
+        // Grown children no longer count as dependants but still occupy real staff beds.
+        Set<UUID> members = village.historyFamily.dependents(a.getUUID(), b.getUUID());
+        members.add(a.getUUID());
+        members.add(b.getUUID());
+        int occupiedByOthers = 0;
+        int occupied = 0;
+        for (BlockPos bed : new LinkedHashSet<>(home.beds)) {
+            UUID owner = village.bedOwners.get(bed.asLong());
+            if (owner == null) continue;
+            occupied++;
+            if (!members.contains(owner)) occupiedByOthers++;
+        }
+        int total = needed + occupiedByOthers;
+        if (occupiedByOthers > 0 && total > home.beds.size()) {
+            return Text.t(
+                    "village.family.workshop_full",
+                    a.getFullName(),
+                    b.getFullName(),
+                    home.type.displayName,
+                    home.doorPos.toShortString(),
+                    occupied,
+                    home.beds.size(),
+                    total - home.beds.size());
+        }
+        if (total <= home.beds.size()) {
+            return Text.t(
+                    "village.family.check_access",
+                    a.getFullName(),
+                    b.getFullName(),
+                    home.type.displayName,
+                    home.doorPos.toShortString());
+        }
+        return Text.t(
+                "village.family.expand",
+                a.getFullName(),
+                b.getFullName(),
+                home.type.displayName,
+                home.doorPos.toShortString(),
+                total);
     }
 
     /** Called only after every selected bed and route has passed the same allocation checks. */
@@ -761,6 +978,79 @@ public final class FamilyHousing {
         }
     }
 
+    /** Sort only real, ready couples. Shuffle equal priorities to avoid a fixed roster bias. */
+    public List<Couple> birthCandidates(ServerLevel level, long now) {
+        long day = Calendar.day(level);
+        var candidates = new ArrayList<Couple>();
+        for (Family family : families.values()) {
+            if (!family.married || family.held.isEmpty()) continue;
+            if (!(level.getEntity(family.father) instanceof TownsfolkEntity a)
+                    || !(level.getEntity(family.mother) instanceof TownsfolkEntity b)
+                    || a.getVillage() != village
+                    || b.getVillage() != village
+                    || !a.isAlive()
+                    || !b.isAlive()
+                    || a.isFemale()
+                    || !b.isFemale()
+                    || !spouses(a, b)) {
+                family.birthStatus = Text.t("village.family.unavailable");
+                continue;
+            }
+            if (family.nextBirthDay < 0) {
+                // Legacy saves have a tick-based limit but no household calendar date.
+                family.nextBirthDay = 0;
+                for (UUID id : a.getChildren()) {
+                    ResidentRecord child = village.historyFamily.person(id);
+                    if (child != null
+                            && child.birthDay != TownsfolkEntity.UNKNOWN_BIRTH
+                            && family.mother.equals(child.mother))
+                        family.nextBirthDay = Math.max(family.nextBirthDay, child.birthDay + 3);
+                }
+            }
+            if (family.nextBirthDay > day) continue;
+            Building home = village.buildings.get(family.home);
+            if (home == null || home.type == BuildingType.CHURCH) {
+                family.birthStatus = Text.t("village.family.need_home");
+            } else if (a.isHungry() || b.isHungry()) {
+                family.birthStatus = Text.t("village.family.hungry");
+            } else if (a.getHappiness() <= 45 || b.getHappiness() <= 45) {
+                family.birthStatus = Text.t("village.family.low_mood");
+            } else if (!a.canBreedNow(now)
+                    || !b.canBreedNow(now)
+                    || a.isJailed()
+                    || b.isJailed()
+                    || a.isUnderArrest()
+                    || b.isUnderArrest()
+                    || a.isIll()
+                    || b.isIll()) {
+                family.birthStatus = Text.t("village.family.unavailable");
+            } else if (!home.ownsPointsAt(a.blockPosition())
+                    || !home.ownsPointsAt(b.blockPosition())) {
+                family.birthStatus = Text.t("village.family.return_home");
+            } else {
+                family.birthStatus = Text.t("village.family.reserved");
+                candidates.add(new Couple(a, b));
+            }
+        }
+        if (candidates.size() > 1) {
+            Collections.shuffle(candidates, new Random(level.getRandom().nextLong()));
+            candidates.sort(
+                    Comparator.comparingLong(
+                                    (Couple c) ->
+                                            c.father().getChildren().stream()
+                                                    .filter(c.mother().getChildren()::contains)
+                                                    .count())
+                            .thenComparingLong(
+                                    c -> families.get(c.father().getUUID()).nextBirthDay));
+        }
+        return candidates;
+    }
+
+    public void blockedCradle(UUID father) {
+        Family family = families.get(father);
+        if (family != null) family.birthStatus = Text.t("village.family.blocked");
+    }
+
     public @Nullable Cradle cradle(ServerLevel level, TownsfolkEntity a, TownsfolkEntity b) {
         Family family = families.get(a.getUUID());
         if (family == null
@@ -786,7 +1076,7 @@ public final class FamilyHousing {
                     && !village.guestBeds.containsKey(bed)
                     && !village.medicalBeds.containsKey(bed)
                     && !village.cellOwners.containsKey(bed)
-                    && HomeBeds.canAssign(b, home, bed)) return new Cradle(home, bed);
+                    && HomeBeds.usableCradle(b, home, bed)) return new Cradle(home, bed);
         }
         return null;
     }
@@ -794,6 +1084,8 @@ public final class FamilyHousing {
     public void welcome(TownsfolkEntity father, TownsfolkEntity child, Cradle cradle) {
         Family family = families.get(father.getUUID());
         release(family);
+        family.nextBirthDay = Calendar.day(father.level()) + 3 + father.getRandom().nextInt(3);
+        family.birthStatus = Component.empty();
         family.members.add(child.getUUID());
         village.noteResident(child);
         village.assignHome(child.getUUID(), cradle.home, cradle.bed);

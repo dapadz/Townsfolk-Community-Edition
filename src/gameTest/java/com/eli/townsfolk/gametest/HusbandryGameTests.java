@@ -166,6 +166,72 @@ public final class HusbandryGameTests {
         }
     }
 
+    @GameTest(template = "service_test", batch = "mixed_pasture", timeoutTicks = 200)
+    public static void tamerCompletesBothPairsAndUsesAvailableRations(GameTestHelper h) {
+        var s = new Scene(h, BuildingType.PET_PASTURE);
+        var tamer = s.worker(Profession.TAMER, s.farm);
+        s.farm.breedAnimals = true;
+        s.farm.buyAnimals = false;
+        var a = h.spawnWithNoFreeWill(EntityType.WOLF, 4, 2, 6);
+        var b = h.spawnWithNoFreeWill(EntityType.WOLF, 5, 2, 7);
+        // Keep the cats' vanilla goals: the tamer supplies food but never spawns the kitten.
+        var c = h.spawn(EntityType.CAT, 6, 2, 6);
+        h.assertTrue(
+                LivestockMarket.starterSpecies(s.farm, List.of(a, b, c), 3, 1) == EntityType.CAT,
+                "Two wolves prevented the purchase of a second cat");
+        h.assertTrue(
+                LivestockMarket.starterSpecies(s.farm, List.of(a, b, c), 4, 3) == null,
+                "Unknown unloaded animal was ignored");
+        var d = h.spawn(EntityType.CAT, 5, 2, 5);
+        for (var pet : List.of(a, b, c, d)) {
+            Stock.claim(pet);
+            AnimalCare.markFed(s.level, pet);
+        }
+        h.assertTrue(
+                LivestockMarket.starterSpecies(s.farm, List.of(a, b, c, d), 4, 3) == null,
+                "Ordered more animals despite two pairs");
+        c.setOrderedToSit(true);
+        d.setInSittingPose(true);
+        tamer.services.supplies.setItem(0, new ItemStack(Items.COD, 2));
+        var goal = new HusbandryWorkGoal(tamer, Profession.TAMER);
+        h.assertTrue(goal.canUse(), "No attempt to breed cats with available fish");
+        goal.start();
+        goal.tick();
+        goal.tick();
+        goal.stop();
+        h.assertTrue(
+                c.isInLove()
+                        && d.isInLove()
+                        && c.canMate(d)
+                        && !c.isOrderedToSit()
+                        && !d.isInSittingPose()
+                        && !a.isInLove()
+                        && !b.isInLove()
+                        && tamer.services.supplies.getItem(0).isEmpty(),
+                "Tamer failed to prepare a compatible pair");
+        h.startSequence()
+                .thenWaitUntil(
+                        () -> {
+                            var herd = Husbandry.herd(s.level, s.farm);
+                            h.assertTrue(
+                                    herd.size() == 5
+                                            && herd.stream()
+                                                    .anyMatch(
+                                                            pet ->
+                                                                    pet.getType() == EntityType.CAT
+                                                                            && pet.isBaby()
+                                                                            && Stock.isVillageStock(
+                                                                                    pet)),
+                                    "Fed cats did not produce a village kitten");
+                            h.assertTrue(
+                                    c.getAge() > 0
+                                            && d.getAge() > 0
+                                            && Husbandry.pending(herd) == 0,
+                                    "The kitten did not end its parents' courtship");
+                        })
+                .thenExecute(s::finish);
+    }
+
     @GameTest(template = "service_test", batch = "livestock_fetch", timeoutTicks = 900)
     public static void keeperFetchesAnimalFeedFromDistantFarmChest(GameTestHelper h) {
         var s = new Scene(h, BuildingType.PIGSTY);

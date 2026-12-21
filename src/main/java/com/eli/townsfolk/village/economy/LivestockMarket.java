@@ -299,12 +299,22 @@ public final class LivestockMarket {
         // Wait until all species are known. A missing UUID could be the mate we are about to buy.
         if (herd.size() < total) return null;
         EntityType<? extends Animal> mate = null;
+        EntityType<? extends Animal> missing = null;
+        boolean pair = false;
         for (var kind : kinds) {
             int present = 0;
-            for (Animal a : herd) if (a.getType() == kind && ++present == 2) return null;
+            for (Animal a : herd) if (a.getType() == kind) present++;
+            if (present >= 2) {
+                if (farm.type != BuildingType.PET_PASTURE) return null;
+                pair = true;
+            }
             if (present == 1 && mate == null) mate = kind;
+            if (present == 0 && missing == null) missing = kind;
         }
-        return mate != null ? mate : space >= 2 ? kinds.getFirst() : null;
+        // Complete an existing pair before introducing another species. Leave room for
+        // offspring when an established pasture would otherwise spend its last two stalls.
+        if (mate != null) return mate;
+        return space >= (pair ? 3 : 2) ? missing : null;
     }
 
     private static @Nullable EntityType<? extends Animal> starterSpecies(

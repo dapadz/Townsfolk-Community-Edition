@@ -10,10 +10,12 @@ import com.eli.townsfolk.village.community.VillageEvent;
 import com.eli.townsfolk.village.community.VillageMeetingPlace;
 import com.eli.townsfolk.village.family.FamilyHousingGameTests;
 import java.util.List;
+import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -35,6 +37,243 @@ public final class WeddingGameTests {
         village.weddingBride = bride.getUUID();
         village.weddingGroomName = "Adam";
         village.weddingBrideName = "Sofia";
+    }
+
+    @GameTest(template = "service_test", batch = "wedding_clock")
+    public static void missingRegistrationReleasesTheDateAndReservedBeds(GameTestHelper h) {
+        var scene = new FamilyHousingGameTests.Scene(h, BuildingType.HOUSE_MEDIUM);
+        var groom = scene.person(Profession.UNEMPLOYED, false);
+        var bride = scene.person(Profession.UNEMPLOYED, true);
+        book(scene, groom, bride);
+        var village = scene.v;
+        var unloaded = Village.load(village.save());
+        h.assertTrue(
+                unloaded.residents().isEmpty()
+                        && unloaded.weddingDay == village.weddingDay
+                        && unloaded.families.weddingBooked(groom.getUUID())
+                        && unloaded.freeHouseBeds() == 0,
+                "Unloaded residents lost their engagement");
+        village.roster.remove(bride.getUUID());
+        var orphaned = Village.load(village.save());
+        h.assertTrue(
+                orphaned.weddingDay < 0
+                        && !orphaned.families.engaged(groom.getUUID())
+                        && orphaned.freeHouseBeds() == 3,
+                "A missing registry record left an orphaned engagement in the save");
+        scene.manager.keepWedding(village, Calendar.day(h.getLevel()));
+        h.assertTrue(
+                village.weddingDay < 0
+                        && !village.families.engaged(groom.getUUID())
+                        && village.freeHouseBeds() == 3,
+                "The pending wedding still held the calendar after a resident disappeared");
+        scene.finish();
+    }
+
+    @GameTest(template = "service_test", batch = "wedding_clock")
+    public static void aStolenBedAndBlockedRoutesCannotRenewAStaleBooking(GameTestHelper h) {
+        var scene = new FamilyHousingGameTests.Scene(h, BuildingType.HOUSE_MEDIUM);
+        var groom = scene.person(Profession.UNEMPLOYED, false);
+        var bride = scene.person(Profession.UNEMPLOYED, true);
+        book(scene, groom, bride);
+        var village = scene.v;
+        var other = scene.person(Profession.UNEMPLOYED, false);
+        var bed = scene.home.beds.getLast();
+        village.assignHome(other.getUUID(), scene.home, bed);
+        other.setHomeBed(bed);
+        village.families.review(h.getLevel(), scene.manager, 1, false);
+        h.assertTrue(
+                village.weddingDay < 0
+                        && !village.families.weddingBooked(groom.getUUID())
+                        && village.families.engaged(groom.getUUID())
+                        && bed.equals(village.bedOf(other.getUUID())),
+                "Stale wedding reservations displaced another owner or kept the calendar");
+        village.releaseBed(other.getUUID());
+        other.setHomeBed(null);
+        village.families.review(h.getLevel(), scene.manager, 2, false);
+        h.assertTrue(
+                village.families.weddingBooked(groom.getUUID()), "The recovered bed was ignored");
+        for (int x = 2; x <= 8; x++)
+            for (int y = 2; y <= 5; y++)
+                for (int z = 6; z <= 9; z++) {
+                    if (y != 2 || x % 2 == 0 || z != 7 && z != 8)
+                        h.setBlock(new BlockPos(x, y, z), Blocks.STONE);
+                }
+        h.assertTrue(
+                village.families.review(h.getLevel(), scene.manager, 3, true) == null
+                        && !village.families.weddingBooked(groom.getUUID())
+                        && village.families.engaged(bride.getUUID()),
+                "An unreachable reservation was granted another date");
+        scene.finish();
+    }
+
+    @GameTest(template = "service_test", batch = "wedding_clock")
+    public static void housingContinuesAndTheSecondMissYieldsTheDate(GameTestHelper h) {
+        var level = h.getLevel();
+        var clock = VillageClock.get(level);
+        long original = clock.day(), daylight = level.getDayTime();
+        int progress = clock.progress();
+        var scene = new FamilyHousingGameTests.Scene(h, BuildingType.HOUSE_LARGE);
+        var village = scene.v;
+        try {
+            clock.setDay(2);
+            var first = scene.person(Profession.UNEMPLOYED, false);
+            var bride = scene.person(Profession.UNEMPLOYED, true);
+            book(scene, first, bride);
+            for (int x : List.of(4, 6, 8)) scene.bed(x);
+            var second = scene.person(Profession.UNEMPLOYED, false);
+            var nextBride = scene.person(Profession.UNEMPLOYED, true);
+            village.families.engage(second.getUUID(), nextBride.getUUID());
+            village.families.engage(
+                    scene.person(Profession.UNEMPLOYED, false).getUUID(),
+                    scene.person(Profession.UNEMPLOYED, true).getUUID());
+            h.assertTrue(
+                    village.families.review(level, scene.manager, 2, false) == null
+                            && village.families.weddingBooked(second.getUUID())
+                            && village.families.requests().size() == 1
+                            && village.freeHouseBeds() == 0,
+                    "An active wedding blocked another booking or hid the third housing request");
+            for (int day = 2; day <= 3; day++) {
+                clock.setDay(day);
+                int end = Events.weddingWindow(village, day)[1];
+                level.setDayTime(end);
+                clock.advance(end);
+                scene.manager.keepWedding(village, day);
+                if (day == 2) {
+                    h.assertTrue(village.weddingDay == 3, "The first miss lost its retry");
+                    var copy = Village.load(village.save());
+                    h.assertTrue(
+                            copy.families.yieldWedding(first.getUUID(), 3),
+                            "The first missed ceremony did not survive reloading");
+                }
+            }
+            var next = village.families.review(level, scene.manager, 3, true);
+            h.assertTrue(
+                    village.weddingDay == -1
+                            && next != null
+                            && next.father() == second
+                            && village.families.weddingBooked(first.getUUID())
+                            && !first.isMarried(),
+                    "Two misses blocked the next ready couple or released the original home");
+        } finally {
+            level.setDayTime(daylight);
+            clock.setDay(original);
+            clock.advance(progress);
+        }
+        scene.finish();
+    }
+
+    @GameTest(template = "service_test", batch = "family_birth_day")
+    public static void firstBirthNeedsAnotherDayAndBothParentsAtHome(GameTestHelper h) {
+        var level = h.getLevel();
+        var clock = VillageClock.get(level);
+        long day = clock.day();
+        int progress = clock.progress();
+        var scene = new FamilyHousingGameTests.Scene(h, BuildingType.HOUSE_MEDIUM);
+        var village = scene.v;
+        var events = new VillageFamilyEvents(scene.manager, level, VillageSavedData.get(level));
+        try {
+            clock.setDay(10);
+            var father = scene.person(Profession.MINER, false);
+            var mother = scene.person(Profession.BAKER, true);
+            book(scene, father, mother);
+            h.assertTrue(
+                    village.families.moveForWedding(level, scene.manager, 10, father, mother),
+                    "Could not settle test spouses");
+            father.marry(mother);
+            events.tryBirth(village, 12000L);
+            h.assertTrue(father.getChildren().isEmpty(), "A birth occurred during the wedding");
+            clock.setDay(11);
+            var atHome = father.position();
+            var outside = h.absolutePos(new BlockPos(1, 2, 1));
+            father.setPos(outside.getX() + .5, outside.getY(), outside.getZ() + .5);
+            events.tryBirth(village, 12600L);
+            h.assertTrue(father.getChildren().isEmpty(), "A parent was still away from home");
+            father.setPos(atHome.x, atHome.y, atHome.z);
+            events.tryBirth(village, 13200L);
+            h.assertTrue(
+                    father.getChildren().size() == 1
+                            && mother.getChildren().equals(father.getChildren()),
+                    "The first real birth did not link both parents");
+            var child = (TownsfolkEntity) level.getEntity(father.getChildren().getFirst());
+            h.assertTrue(
+                    child != null
+                            && child.isChild()
+                            && scene.home.ownsPointsAt(child.blockPosition())
+                            && village.homeOf(child.getUUID()) == scene.home,
+                    "Child did not spawn at the reserved home");
+            scene.people.add(child);
+            scene.bed(9);
+            var home = mother.position();
+            mother.setPos(outside.getX() + .5, outside.getY(), outside.getZ() + .5);
+            mother.setOnGround(false);
+            village.families.review(level, scene.manager, 11, false);
+            h.assertTrue(
+                    village.families.cradle(level, father, mother) != null,
+                    "The availability of a bed at home depended on the mother's current route");
+            mother.setPos(home.x, home.y, home.z);
+            mother.setOnGround(true);
+            var copy = Village.load(village.save());
+            long nextDay =
+                    copy.save()
+                            .getCompound("Families")
+                            .getList("Households", 10)
+                            .getCompound(0)
+                            .getLong("NextBirthDay");
+            h.assertTrue(nextDay >= 14 && nextDay <= 16, "The calendar cooldown was lost");
+            clock.setDay(nextDay - 1);
+            events.tryBirth(village, 60000L);
+            h.assertTrue(
+                    father.getChildren().size() == 1,
+                    "The real-time timer bypassed the village calendar");
+            clock.setDay(nextDay);
+            h.assertTrue(
+                    village.families.birthCandidates(level, 60000L).size() == 1,
+                    "The family was not eligible after its rest");
+        } finally {
+            clock.setDay(day);
+            clock.advance(progress);
+        }
+        scene.finish();
+    }
+
+    @GameTest(template = "service_test", batch = "family_birth_choice")
+    public static void blockedFirstChoiceDoesNotCancelAnotherBirth(GameTestHelper h) {
+        var level = h.getLevel();
+        var scene = new FamilyHousingGameTests.Scene(h, BuildingType.HOUSE_LARGE);
+        var village = scene.v;
+        var first = scene.person(Profession.MINER, false);
+        var spouse = scene.person(Profession.BAKER, true);
+        var other = scene.person(Profession.MINER, false);
+        var partner = scene.person(Profession.BAKER, true);
+        for (int x : List.of(3, 4, 5, 6, 7, 8)) scene.bed(x);
+        village.families.engage(first.getUUID(), spouse.getUUID());
+        village.families.engage(other.getUUID(), partner.getUUID());
+        scene.review();
+        var previousDay = Calendar.day(level) - 1;
+        h.assertTrue(
+                village.families.moveForWedding(level, scene.manager, previousDay, first, spouse)
+                        && village.families.moveForWedding(
+                                level, scene.manager, previousDay, other, partner),
+                "Both homes must be reserved");
+        first.marry(spouse);
+        other.marry(partner);
+        UUID olderChild = UUID.randomUUID();
+        other.addChild(olderChild);
+        partner.addChild(olderChild);
+        h.assertTrue(
+                village.families.birthCandidates(level, 12000).getFirst().father() == first,
+                "The childless couple did not get priority");
+        var cradle = village.families.cradle(level, first, spouse);
+        h.assertTrue(cradle != null, "Missing first cradle");
+        var bed = cradle.bed();
+        level.setBlockAndUpdate(bed, level.getBlockState(bed).setValue(BedBlock.OCCUPIED, true));
+        new VillageFamilyEvents(scene.manager, level, VillageSavedData.get(level))
+                .tryBirth(village, 12000);
+        h.assertTrue(
+                first.getChildren().isEmpty() && other.getChildren().size() == 2,
+                "A blocked bed stopped evaluation of the next family");
+        scene.people.add((TownsfolkEntity) level.getEntity(other.getChildren().getLast()));
+        scene.finish();
     }
 
     @GameTest(template = "service_test", batch = "wedding_clock")

@@ -255,6 +255,8 @@ public final class EverydayGoal extends TownsfolkGoal {
 
     @Override
     public void tick() {
+        // The selector can tick a finished trip once more before checking canContinueToUse().
+        if (target == null) return;
         if (scene == Scene.SCHOOL) {
             if (!peer.isAlive()
                     || peer.isRemoved()

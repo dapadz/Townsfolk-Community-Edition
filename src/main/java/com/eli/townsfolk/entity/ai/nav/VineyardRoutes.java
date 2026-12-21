@@ -22,13 +22,6 @@ public final class VineyardRoutes {
                 && level.getBlockState(pos).is(TownsfolkTags.VINEYARD_ROWS);
     }
 
-    static boolean besideRow(Level level, BlockPos pos) {
-        for (Direction side : Direction.Plane.HORIZONTAL) {
-            if (row(level, pos.relative(side))) return true;
-        }
-        return false;
-    }
-
     static boolean inAisle(Mob worker, BlockPos target) {
         BlockPos feet = BlockPos.containing(worker.getX(), worker.getY() + .5, worker.getZ());
         return !worker.getBoundingBox().intersects(new AABB(target))

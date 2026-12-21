@@ -16,7 +16,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 /** Carries the reply associated with a resident conversation. */
-public record TalkReplyPayload(int entityId, int regard, List<Component> said)
+public record TalkReplyPayload(int entityId, int regard, int request, List<Component> said)
         implements CustomPacketPayload {
     public static final Type<TalkReplyPayload> TYPE = new Type<>(Townsfolk.id("talk_reply"));
     public static final StreamCodec<RegistryFriendlyByteBuf, TalkReplyPayload> STREAM_CODEC =
@@ -25,6 +25,8 @@ public record TalkReplyPayload(int entityId, int regard, List<Component> said)
                     TalkReplyPayload::entityId,
                     ByteBufCodecs.VAR_INT,
                     TalkReplyPayload::regard,
+                    ByteBufCodecs.VAR_INT,
+                    TalkReplyPayload::request,
                     ComponentSerialization.STREAM_CODEC.apply(ByteBufCodecs.list(32)),
                     TalkReplyPayload::said,
                     TalkReplyPayload::new);
@@ -35,21 +37,20 @@ public record TalkReplyPayload(int entityId, int regard, List<Component> said)
     }
 
     public static void send(
-            ServerPlayer player, TownsfolkEntity resident, List<Component> messages) {
+            ServerPlayer player, TownsfolkEntity resident, int request, List<Component> messages) {
         PacketDistributor.sendToPlayer(
                 player,
                 new TalkReplyPayload(
-                        resident.getId(), resident.regard(player.getUUID()), messages));
-    }
-
-    public static void send(ServerPlayer player, TownsfolkEntity folk, Component line) {
-        send(player, folk, List.of(line));
+                        resident.getId(), resident.regard(player.getUUID()), request, messages));
     }
 
     public static void handle(TalkReplyPayload payload, IPayloadContext context) {
         context.enqueueWork(
                 () ->
                         ClientHooks.showDialogue(
-                                payload.entityId(), payload.regard(), payload.said()));
+                                payload.entityId(),
+                                payload.regard(),
+                                payload.request(),
+                                payload.said()));
     }
 }

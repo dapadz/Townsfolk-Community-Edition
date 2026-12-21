@@ -414,6 +414,8 @@ public final class FamilyHistory {
         row.addProperty("id", r.id.toString());
         row.addProperty("name", r.name);
         row.addProperty("role", role);
+        if (r.father != null) row.addProperty("father", r.father.toString());
+        if (r.mother != null) row.addProperty("mother", r.mother.toString());
         row.add("label", Text.json(Profession.byKey(r.profession).displayName(r.female)));
         row.addProperty("female", r.female);
         row.addProperty("skin", r.skin);

@@ -1,4 +1,4 @@
-# Buildings · Townsfolk CE 2.0.0
+# Buildings · Townsfolk CE 2.0.1
 
 [Guide](../README.md) · [Русский](buildings.ru.md) · [Professions](professions.md) · [Items and crafting](items.md) · [Production chains](production-chains.md) · [Commands](commands.md)
 

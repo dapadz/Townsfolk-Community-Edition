@@ -176,6 +176,9 @@ public final class PenScreen extends Screen {
                         gold);
                 if (type == BuildingType.CHICKEN_COOP)
                     line(g, t("housed", number("housed"), number("coopEggs")), 61, w, muted);
+            } else if (data.has("cats")) {
+                line(g, t("pets", number("cats"), number("wolves")), 48, w, ink);
+                line(g, t("petFood"), 61, w, muted);
             } else line(g, t("hand"), 48, w, muted);
         } else line(g, t("unloaded"), 21, w, muted);
         line(g, t("limit", limit), 81, w - 106, ink);

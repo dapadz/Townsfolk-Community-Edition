@@ -8,6 +8,7 @@ import com.eli.townsfolk.village.security.StreetRoute;
 import com.eli.townsfolk.village.security.VillageWatch;
 import com.eli.townsfolk.world.LoadedChunks;
 import java.util.Comparator;
+import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.Set;
 import java.util.WeakHashMap;
@@ -104,7 +105,8 @@ public class RoadPathNavigation extends GroundPathNavigation {
     private long stepSince, avoidUntil;
     private Vec3 yieldSpot;
     private int yieldTicks;
-    private Vec3 vineyardExit;
+    private Vec3 aisleExit;
+    private long nextShoreSearch;
 
     public RoadPathNavigation(Mob mob, Level level) {
         super(mob, level);
@@ -548,20 +550,31 @@ public class RoadPathNavigation extends GroundPathNavigation {
                 && super.canCutCorner(type)
                 && (this.isDone()
                         || !RoadNodeEvaluator.isRoad(this.level, this.path.getNextNodePos())
-                                && !VineyardRoutes.besideRow(level, path.getNextNodePos()));
+                                && !narrow(path.getNextNodePos()));
+    }
+
+    private boolean narrow(BlockPos point) {
+        for (Direction side : Direction.Plane.HORIZONTAL) {
+            BlockPos neighbor = point.relative(side);
+            if (!LoadedChunks.contains(level, neighbor)) continue;
+            var feet = level.getBlockState(neighbor);
+            var below = level.getBlockState(neighbor.below());
+            if (Passages.obstacle(feet)
+                    || Passages.obstacle(below)
+                    || !feet.getFluidState().isEmpty()
+                    || !below.getFluidState().isEmpty()) return true;
+        }
+        return false;
     }
 
     @Override
     protected void followThePath() {
         // The vanilla tolerance can start a turn almost half a block early. Keep the
-        // whole body in the one-block aisle when rounding the end of a row.
+        // whole body on a narrow deck or in the aisle around furniture and vines.
         BlockPos next = path.getNextNodePos();
         double dx = Math.abs(mob.getX() - next.getX() - .5);
         double dz = Math.abs(mob.getZ() - next.getZ() - .5);
-        if (dx <= .6
-                && dz <= .6
-                && (dx > .16 || dz > .16)
-                && VineyardRoutes.besideRow(level, next)) {
+        if (dx <= .6 && dz <= .6 && (dx > .16 || dz > .16) && !mob.isInWater() && narrow(next)) {
             doStuckDetection(getTempMobPos());
             return;
         }
@@ -622,7 +635,8 @@ public class RoadPathNavigation extends GroundPathNavigation {
                 && !LoadedChunks.contains(this.level, this.path.getNextNode().asBlockPos())) {
             this.stop();
         }
-        if (leaveVineyardRow()) return;
+        if (leaveObstacle()) return;
+        if (isDone() && mob.isInWater()) seekShore();
         if (this.yieldTicks > 0 && !this.isDone()) {
             this.yieldTicks--;
             this.mob
@@ -648,8 +662,9 @@ public class RoadPathNavigation extends GroundPathNavigation {
         if (!this.isDone()) {
             BlockPos position = this.path.getNextNodePos();
             if (stopUnsafePatrol()) return;
-            // A new planting may invalidate an old route, including a native AI trip.
-            if (VineyardRoutes.row(level, position)) {
+            // A new planting, shelf or counter may invalidate a cached route.
+            // Preserve a step down from an obstacle in an old save.
+            if (Passages.obstructed(level, position) && !Passages.obstructed(level, feet())) {
                 rejoinAisle();
                 return;
             }
@@ -672,18 +687,17 @@ public class RoadPathNavigation extends GroundPathNavigation {
                     Passages.stand(
                             this.level, position, this.mob.getBbWidth(), this.mob.getBbHeight());
             // A bridge or floor may disappear after the route was planned.
-            if (this.mob.onGround()
-                    && this.followingInteraction
-                    && stand == null
-                    && (Passages.unsafeSurface(this.level, position)
-                            || this.level.getBlockState(position).isAir()
-                                    && this.level.getBlockState(position.below()).isAir())) {
-                BlockPos destination = this.path.getTarget();
-                this.stop();
-                this.mob
-                        .getMoveControl()
-                        .setWantedPosition(this.mob.getX(), this.mob.getY(), this.mob.getZ(), 0);
-                this.resume(destination, patrol);
+            if (stand == null
+                    && mob.onGround()
+                    && !mob.isInWater()
+                    && (!level.getFluidState(position).isEmpty()
+                            || !level.getFluidState(position.below()).isEmpty()
+                            || followingInteraction
+                                    && (Passages.unsafeSurface(level, position)
+                                            || level.getBlockState(position).isAir()
+                                                    && level.getBlockState(position.below())
+                                                            .isAir()))) {
+                rejoinAisle();
             } else if (stand != null && Math.abs(stand.y - position.getY()) < .61) {
                 this.mob
                         .getMoveControl()
@@ -692,41 +706,62 @@ public class RoadPathNavigation extends GroundPathNavigation {
         }
     }
 
-    private boolean leaveVineyardRow() {
+    /** A stranded resident may have no valid patrol or job destination on this bank. */
+    private void seekShore() {
+        long now = level.getGameTime();
+        if (mob.isSleeping() || mob.isPassenger() || now < nextShoreSearch || !maySearch()) return;
+        nextShoreSearch = now + 20;
+        Set<BlockPos> banks = new LinkedHashSet<>();
+        for (BlockPos pos : BlockPos.withinManhattan(mob.blockPosition(), 8, 1, 8)) {
+            if (!LoadedChunks.contains(level, pos)
+                    || !level.getFluidState(pos).isEmpty()
+                    || level.getBlockState(pos.below())
+                            .getCollisionShape(level, pos.below())
+                            .isEmpty()
+                    || Passages.unsafeSurface(level, pos)) continue;
+            double y = Passages.floor(level, pos, mob.getBbWidth(), mob.getBbHeight());
+            if (Math.abs(y - pos.getY()) <= .5) banks.add(pos.immutable());
+            if (banks.size() >= 8) break;
+        }
+        if (banks.isEmpty()) return;
+        Path shore = planInteraction(banks);
+        if (shore != null) followInteraction(shore, 1);
+    }
+
+    private boolean leaveObstacle() {
         if (mob.isSleeping() || mob.isPassenger() || !mob.onGround()) {
-            vineyardExit = null;
+            aisleExit = null;
             return false;
         }
         BlockPos feet = BlockPos.containing(mob.getX(), mob.getY() + .5, mob.getZ());
-        if (vineyardExit != null) {
-            if (mob.position().distanceToSqr(vineyardExit) < .04) {
-                vineyardExit = null;
+        if (aisleExit != null) {
+            if (mob.position().distanceToSqr(aisleExit) < .04) {
+                aisleExit = null;
                 if (!isDone()) rejoinAisle();
                 return false;
             }
-            BlockPos exit =
-                    BlockPos.containing(vineyardExit.x, vineyardExit.y + .5, vineyardExit.z);
+            BlockPos exit = BlockPos.containing(aisleExit.x, aisleExit.y + .5, aisleExit.z);
             if (!LoadedChunks.contains(level, exit)
-                    || !vineyardExit.equals(
+                    || !aisleExit.equals(
                             Passages.stand(level, exit, mob.getBbWidth(), mob.getBbHeight()))
-                    || !VineyardRoutes.clear(mob, vineyardExit)) vineyardExit = null;
+                    || !VineyardRoutes.clear(mob, aisleExit)) aisleExit = null;
         }
-        if (vineyardExit == null) {
-            if (!VineyardRoutes.row(level, feet)) return false;
-            vineyardExit = VineyardRoutes.exit(mob, feet);
-            if (vineyardExit == null) return false;
+        if (aisleExit == null) {
+            if (!Passages.obstacle(level.getBlockState(feet))) return false;
+            aisleExit = VineyardRoutes.exit(mob, feet);
+            if (aisleExit == null) return false;
         }
         if (activePatrol != null
                 && !StreetRoute.step(
                         level,
                         activePatrol,
                         feet,
-                        BlockPos.containing(vineyardExit.x, vineyardExit.y + .5, vineyardExit.z))) {
-            vineyardExit = null;
+                        BlockPos.containing(aisleExit.x, aisleExit.y + .5, aisleExit.z))) {
+            aisleExit = null;
             return false;
         }
         // Also runs when the resident has no path, e.g. after a shove or shift change.
-        mob.getMoveControl().setWantedPosition(vineyardExit.x, vineyardExit.y, vineyardExit.z, .65);
+        mob.getMoveControl().setWantedPosition(aisleExit.x, aisleExit.y, aisleExit.z, .65);
         return true;
     }
 
@@ -735,8 +770,9 @@ public class RoadPathNavigation extends GroundPathNavigation {
         Village patrol = activePatrol;
         stop();
         mob.getMoveControl().setWantedPosition(mob.getX(), mob.getY(), mob.getZ(), 0);
-        if (destination != null && !VineyardRoutes.row(level, destination))
-            resume(destination, patrol);
+        if (destination != null
+                && LoadedChunks.contains(level, destination)
+                && !Passages.obstructed(level, destination)) resume(destination, patrol);
     }
 
     private void markStall(BlockPos pos) {

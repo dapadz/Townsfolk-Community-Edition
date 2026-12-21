@@ -330,8 +330,16 @@ public final class FamilyHistoryGameTests {
         var save = s.v.save();
         save.remove("Genealogy");
         var household = save.getCompound("Families").getList("Households", 10).getCompound(0);
-        for (String key : List.of("Balance", "FatherTenths", "MotherTenths", "Review", "Crisis"))
-            household.remove(key);
+        for (String key :
+                List.of(
+                        "Balance",
+                        "FatherTenths",
+                        "MotherTenths",
+                        "Review",
+                        "Crisis",
+                        "NextBirthDay",
+                        "WeddingDelays",
+                        "WeddingRetry")) household.remove(key);
         var restored = Village.load(save);
         h.assertTrue(
                 restored.families.balance(father.getUUID()) == 0

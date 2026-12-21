@@ -34,7 +34,7 @@
 
 - [Проследить путь пары от знакомства до свадьбы](gameplay/society/families.ru.md)
 - [Организовать лечение и уход](gameplay/society/health.ru.md)
-- [Посетить площадь, библиотеку и таверну](gameplay/culture/city-life.ru.md)
+- [Поговорить с жителями и посетить площадь, библиотеку и таверну](gameplay/culture/city-life.ru.md)
 - [Ухаживать за кладбищем и вести семейный архив](gameplay/culture/church.ru.md)
 
 ## Справочники
@@ -49,7 +49,8 @@
 ## Проект
 
 - [Отличия от оригинала](comparison/README.ru.md)
-- [Городской дозор](updates/2.0.0-the-city-watch.ru.md)
+- [Исправления 2.0.1 · Семьи, патрули и разговоры](updates/2.0.1-the-city-watch.ru.md)
+- [2.0.0 · Городской дозор](updates/2.0.0-the-city-watch.ru.md)
 - [Сборка](development/building.ru.md)
 - [Проверки](development/testing.ru.md)
 - [Устройство проекта](development/architecture.ru.md)

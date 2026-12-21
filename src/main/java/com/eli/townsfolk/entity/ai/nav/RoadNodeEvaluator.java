@@ -11,6 +11,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.BlockPos.MutableBlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.tags.FluidTags;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.PathNavigationRegion;
@@ -158,6 +159,18 @@ public class RoadNodeEvaluator extends WalkNodeEvaluator {
         }
 
         PathType original = super.getPathTypeOfMob(context, x, y, z, mob);
+        // WATER_BORDER is a dry neighbour of water. Do not penalise a quay or a narrow
+        // bridge as if the walker had to wade. A waterlogged lower slab is different:
+        // the feet are submerged, whereas an upper slab keeps the entire body dry.
+        if (original == PathType.WALKABLE || original == PathType.WATER_BORDER) {
+            if ((!feet.getFluidState().isEmpty() || !below.getFluidState().isEmpty())
+                    && !Double.isFinite(
+                            Passages.floor(
+                                    context.level(), pos, mob.getBbWidth(), mob.getBbHeight())))
+                return PathType.FENCE;
+            if (original == PathType.WATER_BORDER && isRoad(context.level(), pos))
+                original = PathType.WALKABLE;
+        }
         if (original != PathType.WALKABLE
                 && original != PathType.OPEN
                 && original != PathType.BLOCKED
@@ -210,6 +223,9 @@ public class RoadNodeEvaluator extends WalkNodeEvaluator {
         for (int i = 0; i < count; i++) {
             Node next = neighbors[i];
             if (next.type == PathType.FENCE || next.costMalus < 0) continue;
+            // A finite malus still lets a short ford win over a distant bridge. Permit
+            // swimming only until the first dry node, e.g. after a push into the river.
+            if (next.type == PathType.WATER && origin.type != PathType.WATER) continue;
             if (origin.type == PathType.WALKABLE_DOOR || next.type == PathType.WALKABLE_DOOR) {
                 if (next.x != origin.x && next.z != origin.z) continue;
                 Direction direction = Direction.getNearest(next.x - origin.x, 0, next.z - origin.z);
@@ -274,6 +290,8 @@ public class RoadNodeEvaluator extends WalkNodeEvaluator {
                 && right != null
                 && left.type != PathType.FENCE
                 && right.type != PathType.FENCE
+                && (origin.type == PathType.WATER
+                        || left.type != PathType.WATER && right.type != PathType.WATER)
                 && left.y >= origin.y
                 && right.y >= origin.y
                 && super.isDiagonalValid(origin, left, right);
@@ -286,7 +304,15 @@ public class RoadNodeEvaluator extends WalkNodeEvaluator {
     }
 
     public static boolean isRoad(BlockGetter level, BlockPos pos) {
-        return level.getBlockState(pos.below()).is(TownsfolkTags.ROADS)
-                || level.getBlockState(pos).is(TownsfolkTags.ROADS);
+        BlockState ground = level.getBlockState(pos.below());
+        if (ground.is(TownsfolkTags.ROADS) || level.getBlockState(pos).is(TownsfolkTags.ROADS))
+            return true;
+        // Treat timber decks like paving without declaring all wooden floors public roads.
+        if (!ground.is(BlockTags.PLANKS)) return false;
+        for (int down = 2; down <= 4; down++) {
+            BlockState under = level.getBlockState(pos.below(down));
+            if (!under.isAir()) return under.getFluidState().is(FluidTags.WATER);
+        }
+        return false;
     }
 }

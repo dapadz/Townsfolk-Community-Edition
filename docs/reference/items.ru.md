@@ -1,4 +1,4 @@
-# Предметы и рецепты · Townsfolk CE 2.0.0
+# Предметы и рецепты · Townsfolk CE 2.0.1
 
 [Руководство](../README.ru.md) · [English](items.md) · [Профессии](professions.ru.md) · [Здания](buildings.ru.md) · [Производственные цепочки](production-chains.ru.md) · [Команды](commands.ru.md)
 

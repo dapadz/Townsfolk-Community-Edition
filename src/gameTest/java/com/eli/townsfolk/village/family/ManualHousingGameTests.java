@@ -43,6 +43,55 @@ public final class ManualHousingGameTests {
     }
 
     @GameTest(template = "service_test", batch = "manual_housing")
+    public static void grownChildCountsUntilTheyCanMoveOut(GameTestHelper h) {
+        var s = new Scene(h, BuildingType.WORKSHOP);
+        var master = s.person(Profession.ARTIST, false);
+        var spouse = s.person(Profession.UNEMPLOYED, true);
+        s.v.farms.assignHire(master.getUUID(), s.home.framePos.asLong());
+        for (int x : List.of(3, 5, 7)) s.bed(x);
+        master.setHomeBed(s.v.claimBed(master));
+        s.v.families.engage(master.getUUID(), spouse.getUUID());
+        h.assertTrue(s.review() != null, "Could not reserve workshop");
+        s.wedding(master, spouse);
+        var adult = s.child(master, spouse);
+        var original = adult.getHomeBed();
+        adult.setChild(false);
+        adult.setProfession(Profession.UNEMPLOYED);
+        s.v.noteResident(adult);
+        s.v.fixedHomes.add(adult.getUUID());
+        var destination = second(s, BuildingType.HOUSE_SMALL, 1);
+        s.review();
+        var request = Text.json(s.v.families.requests().getFirst()).getAsJsonObject();
+        var args = request.getAsJsonArray("with");
+        h.assertTrue(
+                s.v.homeOf(adult.getUUID()) == s.home
+                        && request.get("translate")
+                                .getAsString()
+                                .equals("village.family.workshop_full")
+                        && args.get(4).getAsInt() == 3
+                        && args.get(5).getAsInt() == 3
+                        && args.get(6).getAsInt() == 1,
+                "A fixed grown child was evicted or ignored in the bed count");
+        s.v.automaticHousing(adult.getUUID());
+        s.review();
+        var spare = s.v.families.cradle(h.getLevel(), master, spouse);
+        h.assertTrue(
+                s.v.homeOf(adult.getUUID()) == destination
+                        && destination.beds.contains(adult.getHomeBed())
+                        && spare != null
+                        && spare.bed().equals(original)
+                        && s.v.families.requests().isEmpty(),
+                "A secure move did not free the child's bed for the household");
+        var cards = s.v.historyFamily.branch(adult.getUUID(), -1).getAsJsonArray("cards");
+        var self = cards.get(2).getAsJsonObject();
+        h.assertTrue(
+                self.get("father").getAsString().equals(master.getStringUUID())
+                        && self.get("mother").getAsString().equals(spouse.getStringUUID()),
+                "Moving out removed parent links from the family tree");
+        s.finish();
+    }
+
+    @GameTest(template = "service_test", batch = "manual_housing")
     public static void moveCoupleAndChildFromEitherSpouse(GameTestHelper h) {
         var s = new Scene(h, BuildingType.HOUSE_MEDIUM);
         var a = s.person(Profession.UNEMPLOYED, false);

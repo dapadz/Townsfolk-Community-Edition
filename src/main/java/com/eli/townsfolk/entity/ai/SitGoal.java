@@ -3,6 +3,8 @@ package com.eli.townsfolk.entity.ai;
 import com.eli.townsfolk.TownsfolkTags;
 import com.eli.townsfolk.entity.SeatEntity;
 import com.eli.townsfolk.entity.TownsfolkEntity;
+import com.eli.townsfolk.entity.ai.nav.NavigationTargets;
+import com.eli.townsfolk.entity.ai.nav.RoadPathNavigation;
 import com.eli.townsfolk.village.Village;
 import com.eli.townsfolk.village.building.Building;
 import com.eli.townsfolk.world.LoadedChunks;
@@ -124,15 +126,23 @@ public final class SitGoal {
             return true;
         }
 
-        resident.setClaimedSeat(pos);
+        if (!pos.equals(resident.getClaimedSeat())) {
+            if (!LoadedChunks.contains(resident.level(), pos)
+                    || !isSeat(resident.level().getBlockState(pos))
+                    || SeatEntity.occupied(resident.level(), pos)
+                    || !SeatEntity.hasExit(resident, pos)) return false;
+            resident.setClaimedSeat(pos);
+        }
         double offset = resident.getX() - (pos.getX() + 0.5);
         double offset2 = resident.getZ() - (pos.getZ() + 0.5);
         if (offset * offset + offset2 * offset2 < 6.25
                 && Math.abs(resident.getY() - pos.getY()) < 1.4
                 && resident.tickCount % 10 == 0
                 && resident.getNavigation().isDone()) {
-            resident.getNavigation()
-                    .moveTo(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, 0.45);
+            // Approach the aisle instead of steering into the chair's collision shape.
+            var path = NavigationTargets.interactionPath(resident, pos, null, 1.5);
+            if (path != null)
+                ((RoadPathNavigation) resident.getNavigation()).followInteraction(path, .45);
         }
 
         return false;
@@ -149,9 +159,10 @@ public final class SitGoal {
             if (offset * offset + offset2 * offset2 > 2.25
                     || Math.abs(resident.getY() - (pos.getY() + 0.5)) > 1.4) {
                 return false;
-            } else if (!isSeat(resident.level().getBlockState(pos))) {
-                return false;
-            } else if (SeatEntity.occupied(resident.level(), pos)) {
+            } else if (!isSeat(resident.level().getBlockState(pos))
+                    || SeatEntity.occupied(resident.level(), pos)
+                    || !SeatEntity.hasExit(resident, pos)) {
+                if (pos.equals(resident.getClaimedSeat())) resident.setClaimedSeat(null);
                 return false;
             } else {
                 SeatEntity seatEntity = SeatEntity.create(resident.level(), pos);
@@ -188,7 +199,9 @@ public final class SitGoal {
 
     private record Claims(Set<BlockPos> spokenFor) {
         boolean taken(TownsfolkEntity resident, BlockPos pos) {
-            return this.spokenFor.contains(pos) ? true : SeatEntity.occupied(resident.level(), pos);
+            return spokenFor.contains(pos)
+                    || SeatEntity.occupied(resident.level(), pos)
+                    || !SeatEntity.hasExit(resident, pos);
         }
     }
 }

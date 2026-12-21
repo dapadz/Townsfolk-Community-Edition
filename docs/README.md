@@ -34,7 +34,7 @@
 
 - [Follow a couple from meeting to marriage](gameplay/society/families.md)
 - [Arrange treatment and care](gameplay/society/health.md)
-- [Visit the square, library and tavern](gameplay/culture/city-life.md)
+- [Talk to residents and visit the square, library and tavern](gameplay/culture/city-life.md)
 - [Maintain a churchyard and family archive](gameplay/culture/church.md)
 
 ## Reference
@@ -49,7 +49,8 @@
 ## Project
 
 - [Compare editions](comparison/README.md)
-- [The City Watch](updates/2.0.0-the-city-watch.md)
+- [2.0.1 fixes · Families, patrols and conversations](updates/2.0.1-the-city-watch.md)
+- [2.0.0 · The City Watch](updates/2.0.0-the-city-watch.md)
 - [Build the mod](development/building.md)
 - [Run the verification suite](development/testing.md)
 - [Explore the codebase](development/architecture.md)

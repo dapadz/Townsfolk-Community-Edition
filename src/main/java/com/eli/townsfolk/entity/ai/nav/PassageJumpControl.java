@@ -1,6 +1,5 @@
 package com.eli.townsfolk.entity.ai.nav;
 
-import com.eli.townsfolk.TownsfolkTags;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.control.JumpControl;
 import net.minecraft.world.level.block.FenceGateBlock;
@@ -21,7 +20,7 @@ public final class PassageJumpControl extends JumpControl {
             var feet = walker.level().getBlockState(walker.blockPosition());
             // A narrow post can occupy the same cell even during a pathless step back into the
             // aisle.
-            if (feet.is(TownsfolkTags.VINEYARD_ROWS)) return;
+            if (Passages.obstacle(feet)) return;
             if (walker.getNavigation().isInProgress()
                     && (Passages.verticalPanel(feet) || feet.getBlock() instanceof FenceGateBlock))
                 return;

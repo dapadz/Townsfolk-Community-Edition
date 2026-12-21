@@ -13,6 +13,8 @@ import com.eli.townsfolk.village.VillageSavedData;
 import com.eli.townsfolk.village.book.VillageDebugData;
 import com.eli.townsfolk.village.building.Building;
 import com.eli.townsfolk.village.building.BuildingType;
+import com.eli.townsfolk.village.work.ResidentRoutine.GuardShift;
+import com.google.gson.JsonObject;
 import java.util.List;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
@@ -215,9 +217,107 @@ public final class GuardWatchGameTests {
                             && roof.equals(trace.skipped())
                             && town.watch.orders(id).points().size() == 2,
                     "Old orders were lost or an unsafe point was retained");
+            goal.tick();
+            var debug = VillageDebugData.snapshot(level, town, VillageDebugData.PATROLS);
+            var row = debug.getList("patrols", Tag.TAG_COMPOUND).getCompound(0);
+            h.assertTrue(
+                    row.getInt("total") == 2
+                            && row.getInt("index") == 2
+                            && row.getInt("failedIndex") == 1
+                            && row.getInt("blocked") == 1
+                            && row.getLongArray("points")[0] == roof.asLong()
+                            && row.getLong("goal") == at.north(3).asLong(),
+                    "Skipping an unsafe stop changed the original waypoint numbers");
             goal.stop();
         } finally {
             guard.discard();
+            VillageSavedData.get(level).villages.remove(town.id);
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = "service_test", skyAccess = true, batch = "watch_deployment")
+    public static void distributePostsByShiftAndPreserveStandingOrders(GameTestHelper h) {
+        var level = h.getLevel();
+        var at = ringRoad(h);
+        var town = new Village(UUID.randomUUID(), "Watch", at);
+        var guards = new java.util.ArrayList<TownsfolkEntity>();
+        try {
+            for (int i = 0; i < 6; i++) {
+                var guard = officer(h, town);
+                guard.setNoAi(false);
+                guards.add(guard);
+            }
+            town.residentsCache = guards;
+            for (var post : List.of(at.east(8).north(3), at.east(8).south(3)))
+                town.buildings.put(
+                        post.asLong(),
+                        new Building(
+                                BuildingType.GUARD_POST,
+                                post,
+                                post,
+                                Direction.WEST,
+                                new BoundingBox(post),
+                                true));
+            town.invalidateCaches();
+            long day = Calendar.day(level);
+            var morning =
+                    guards.stream()
+                            .filter(g -> town.guardShift(g.getUUID(), day) == GuardShift.DAY)
+                            .toList();
+            var guard = morning.getFirst();
+            var id = guard.getUUID();
+            var stops = List.of(at.north(3), at.south(3));
+            int named =
+                    town.watch.routes.publish(
+                            level, town, 0, 0, "North", WatchOrders.Shift.NIGHT, stops);
+            h.assertTrue(
+                    named > 0 && town.watch.routes.assign(level, town, id, named),
+                    "Cannot assign route");
+            var preview = new JsonObject();
+            town.watch.describe(level, preview);
+            h.assertTrue(
+                    preview.getAsJsonArray("watchDeployment").size() == 6
+                            && town.watch.assignment(level, id) == null,
+                    "Preview changed guard orders");
+            town.watch.distribute(true);
+            var first = town.watch.assignment(level, id);
+            var other = town.watch.assignment(level, morning.getLast().getUUID());
+            h.assertTrue(
+                    first != null
+                            && other != null
+                            && first.duty() == WatchDeployment.Duty.POST
+                            && other.duty() == WatchDeployment.Duty.POST
+                            && !first.center().equals(other.center()),
+                    "Two guards on the same watch claimed the same post");
+            var goal = new GuardPatrolGoal(guard);
+            goal.start();
+            h.assertTrue(
+                    first.center().equals(guard.getPost()), "Patrol ignored the previewed post");
+            goal.stop();
+            h.assertTrue(
+                    town.watch.edit(level, id, "watch_shift", WatchOrders.Shift.ALL.ordinal()),
+                    "Cannot update the personal order");
+            town.watch.load(town.watch.save());
+            var personal = town.watch.assignment(level, id);
+            h.assertTrue(
+                    personal != null
+                            && personal.duty() == WatchDeployment.Duty.MANUAL
+                            && town.watch.routes.assigned(id) == named
+                            && town.watch.orders(id).points().equals(stops),
+                    "Reload lost the town setting or replaced a named patrol");
+            guard.setNoAi(true);
+            town.week.invalidate();
+            town.watch.distribute(true);
+            h.assertTrue(
+                    town.watch.assignment(level, id) == null, "An absent guard still claimed duty");
+            town.watch.distribute(false);
+            h.assertTrue(
+                    town.watch.assignment(level, morning.getLast().getUUID()) == null
+                            && town.watch.orders(id).points().equals(stops),
+                    "Disabling auto assignments removed a manual order");
+        } finally {
+            guards.forEach(TownsfolkEntity::discard);
             VillageSavedData.get(level).villages.remove(town.id);
         }
         h.succeed();

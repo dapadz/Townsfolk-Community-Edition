@@ -2,7 +2,7 @@
 
 [Documentation](../README.md) · [Русский](building.ru.md) · [Contributing](../../CONTRIBUTING.md)
 
-**2.0.0 — The City Watch** targets Minecraft 1.21.1. Use JDK 21 and the checked-in [Gradle 9.2.1 wrapper](../../gradle/wrapper/gradle-wrapper.properties). [gradle.properties](../../gradle.properties) sets the mod version, Minecraft version and NeoForge 21.1.268. The [build script](../../build.gradle) defines the development runs and packaging tasks.
+**2.0.1 — The City Watch** targets Minecraft 1.21.1. Use JDK 21 and the checked-in [Gradle 9.2.1 wrapper](../../gradle/wrapper/gradle-wrapper.properties). [gradle.properties](../../gradle.properties) sets the mod version, Minecraft version and NeoForge 21.1.268. The [build script](../../build.gradle) defines the development runs and packaging tasks.
 
 ## Build from a checkout
 
@@ -22,8 +22,8 @@ Confirm that Gradle reports Java 21. The first run downloads plugins, dependenci
 
 | Output | Location |
 | --- | --- |
-| Mod for client and server | `build/libs/townsfolk-ce-2.0.0-mc1.21.1-neoforge.jar` |
-| Review archive | `build/distributions/townsfolk-ce-2.0.0-review-sources.zip` |
+| Mod for client and server | `build/libs/townsfolk-ce-2.0.1-mc1.21.1-neoforge.jar` |
+| Review archive | `build/distributions/townsfolk-ce-2.0.1-review-sources.zip` |
 | JUnit report | `build/reports/tests/test/index.html` |
 | API documentation | `build/docs/javadoc/index.html` |
 
@@ -34,12 +34,12 @@ Confirm that Gradle reports Java 21. The first run downloads plugins, dependenci
 The following shell commands use the JDK and `unzip`. They list the JAR, display its metadata and check the ZIP for damage.
 
 ```sh
-jar tf build/libs/townsfolk-ce-2.0.0-mc1.21.1-neoforge.jar
-unzip -p build/libs/townsfolk-ce-2.0.0-mc1.21.1-neoforge.jar META-INF/neoforge.mods.toml
-unzip -tq build/distributions/townsfolk-ce-2.0.0-review-sources.zip
+jar tf build/libs/townsfolk-ce-2.0.1-mc1.21.1-neoforge.jar
+unzip -p build/libs/townsfolk-ce-2.0.1-mc1.21.1-neoforge.jar META-INF/neoforge.mods.toml
+unzip -tq build/distributions/townsfolk-ce-2.0.1-review-sources.zip
 ```
 
-1. Check that the metadata shows `townsfolk`, `Townsfolk Community Edition`, `2.0.0` and Eli. Confirm that `META-INF/LICENSE` and `META-INF/NOTICE` are present. Check that no GameTest classes or original input JAR appear in the distribution.
+1. Check that the metadata shows `townsfolk`, `Townsfolk Community Edition`, `2.0.1` and Eli. Confirm that `META-INF/LICENSE` and `META-INF/NOTICE` are present. Check that no GameTest classes or original input JAR appear in the distribution.
 2. Review the ZIP contents. `reviewSources` includes the source sets, assets, wrapper, documentation, development tools and GitHub templates through an allow-list. The wrapper JAR belongs in `gradle/wrapper/`. Look for accidentally included local files and missing source files.
 3. Extract the ZIP into an empty directory, rerun the build and [tests](testing.md) there, and compare the two sets of archives with `shasum -a 256` or PowerShell’s `Get-FileHash`. Investigate differences before sharing.
 

@@ -53,6 +53,7 @@ public final class TownsfolkRenderer extends MobRenderer<TownsfolkEntity, Townsf
         super.render(resident, factor, factor2, pose, multiBufferSource, count);
         if (resident.courierLoad() > 0 && !resident.isInvisible())
             CourierCargo.render(resident, factor2, pose, multiBufferSource, count);
+        if (StreetTalk.draw(resident, pose, multiBufferSource)) return;
         if (!thoughtsDisabled) {
             try {
                 this.renderThought(resident, factor2, pose, multiBufferSource);

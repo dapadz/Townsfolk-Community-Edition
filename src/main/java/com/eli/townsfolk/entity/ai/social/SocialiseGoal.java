@@ -7,7 +7,9 @@ import com.eli.townsfolk.entity.ai.BreakGoal;
 import com.eli.townsfolk.entity.ai.EatGoal;
 import com.eli.townsfolk.entity.ai.TownsfolkGoal;
 import com.eli.townsfolk.entity.ai.household.HouseholdStorageGoal;
+import com.eli.townsfolk.network.resident.StreetTalkPayload;
 import com.eli.townsfolk.text.Text;
+import com.eli.townsfolk.village.community.Dialogue;
 import com.eli.townsfolk.village.community.VillageMeetingPlace;
 import com.eli.townsfolk.village.work.ResidentRoutine;
 import java.util.EnumSet;
@@ -25,6 +27,8 @@ public final class SocialiseGoal extends TownsfolkGoal {
     private boolean initiator;
     private boolean done;
     private int talkTimer;
+    private int replyAt;
+    private Dialogue.@Nullable Exchange exchange;
     private @Nullable Component chatStatus;
 
     private boolean neighbours(TownsfolkEntity peer) {
@@ -243,6 +247,13 @@ public final class SocialiseGoal extends TownsfolkGoal {
                     if (--approachTimer <= 0) done = true;
                     return;
                 }
+                if (exchange == null) {
+                    exchange = Dialogue.exchange(folk, partner, chatStatus != null);
+                    replyAt = talkTimer / 2;
+                    StreetTalkPayload.say(folk, partner, talkTimer - replyAt, exchange.opening());
+                } else if (talkTimer == replyAt) {
+                    StreetTalkPayload.say(partner, folk, replyAt, exchange.answer());
+                }
                 this.talkTimer--;
                 if (this.talkTimer % 30 == 0) {
                     this.folk.swing(InteractionHand.MAIN_HAND);
@@ -415,6 +426,7 @@ public final class SocialiseGoal extends TownsfolkGoal {
         if (chatStatus != null && chatStatus.equals(folk.getWorkStatus()))
             folk.setWorkStatus(Component.empty());
         chatStatus = null;
+        exchange = null;
         if (partner != null && folk.getUUID().equals(partner.getChatPartner()))
             partner.setChat(null, 0);
         if (!folk.isChatting()

@@ -4,7 +4,7 @@
 
 <p align="center">
   <strong>Village Management &amp; Life Simulation for Minecraft</strong><br>
-  <strong>The City Watch · 2.0.0</strong><br>
+  <strong>The City Watch · 2.0.1</strong><br>
   Minecraft Java 1.21.1 · NeoForge 21.1.268 · Java 21
 </p>
 
@@ -22,7 +22,7 @@ The baker is out of flour. There is plenty of wheat at the farm, but the miller�
 
 ## What changes in Community Edition?
 
-| Feature | Townsfolk by Eli · 1.8.1 | Community Edition · 2.0.0 |
+| Feature | Townsfolk by Eli · 1.8.1 | Community Edition · 2.0.1 |
 | --- | --- | --- |
 | Hiring | 18 contracts | **57 contracts** including millers, couriers, physicians, judges and 35 other new hires |
 | Residents | 24 roles | **64 roles** including children, visitors and retirees |
@@ -48,7 +48,9 @@ Both examples provide two beds. On the right the server recognises four spaces i
 
 **[Compare gameplay](docs/comparison/gameplay.md)** · [Models and clothing](docs/comparison/visuals.md) · [Interface](docs/comparison/interface.md)
 
-## 2.0.0 · The City Watch
+## 2.0.1 · The City Watch
+
+In **2.0.1** you can assign guards to posts and neighbourhoods by shift. Residents look for dry river crossings. Check the [family view](docs/gameplay/society/families.md) to see what a couple needs, or open a [conversation](docs/gameplay/culture/city-life.md) to read earlier exchanges.
 
 ![Two guards and a dog on the square after dark](docs/assets/screenshots/scene-patrol.png)
 
@@ -60,7 +62,7 @@ The **Safety** tab brings patrol routes, shifts, supplies, cases and sentencing 
 | :---: | :---: |
 | ![Six stops on a map of the Northern Quarter](docs/assets/screenshots/watch.png) | ![The verified loop in gold and the guard’s current path in cyan](docs/assets/screenshots/patrol-plan.png) |
 
-[Release notes](docs/updates/2.0.0-the-city-watch.md) · [Orders and supplies](docs/gameplay/security/defense.md) · [Law and court](docs/gameplay/security/law.md)
+[Release notes](docs/updates/2.0.1-the-city-watch.md) · [Orders and supplies](docs/gameplay/security/defense.md) · [Law and court](docs/gameplay/security/law.md)
 
 ## Life in town
 
@@ -82,7 +84,7 @@ The **Safety** tab brings patrol routes, shifts, supplies, cases and sentencing 
 ## Installation
 
 1. Back up the world. Use Minecraft Java 1.21.1, Java 21 and NeoForge 21.1.268.
-2. Place `townsfolk-ce-2.0.0-mc1.21.1-neoforge.jar` in the `mods/` directory on the server and each client. Keep one Townsfolk version. Both English and Russian are included.
+2. Place `townsfolk-ce-2.0.1-mc1.21.1-neoforge.jar` in the `mods/` directory on the server and each client. Keep one Townsfolk version. Both English and Russian are included.
 3. In a new world, start with a town hall, housing and food. Hang emblems above entrances, hire workers and check access to beds, storage and equipment.
 
 [First village](docs/getting-started/first-village.md) · [Multiplayer](docs/getting-started/multiplayer.md) · [Upgrading](docs/migration/2.0.0.md) · [Configuration](docs/getting-started/configuration.md)

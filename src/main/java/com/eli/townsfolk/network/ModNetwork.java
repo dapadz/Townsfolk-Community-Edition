@@ -15,6 +15,7 @@ import com.eli.townsfolk.network.mission.MissionActionPayload;
 import com.eli.townsfolk.network.mission.MissionDataPayload;
 import com.eli.townsfolk.network.resident.ResidentRoutePayload;
 import com.eli.townsfolk.network.resident.RetinuePayload;
+import com.eli.townsfolk.network.resident.StreetTalkPayload;
 import com.eli.townsfolk.network.resident.TalkPayload;
 import com.eli.townsfolk.network.resident.TalkReplyPayload;
 import com.eli.townsfolk.network.survey.SurveyEdit;
@@ -33,7 +34,7 @@ public class ModNetwork {
      * use a compatible payload layout.
      */
     public static void register(RegisterPayloadHandlersEvent event) {
-        PayloadRegistrar payloadRegistrar = event.registrar("25-patrols");
+        PayloadRegistrar payloadRegistrar = event.registrar("26-town-life");
         payloadRegistrar.playToServer(PatrolEdit.TYPE, PatrolEdit.CODEC, PatrolEdit::handle);
         payloadRegistrar.playToServer(
                 BookRefresh.TYPE, BookRefresh.STREAM_CODEC, BookRefresh::handle);
@@ -92,6 +93,8 @@ public class ModNetwork {
                 TalkPayload.TYPE, TalkPayload.STREAM_CODEC, TalkPayload::handle);
         payloadRegistrar.playToClient(
                 TalkReplyPayload.TYPE, TalkReplyPayload.STREAM_CODEC, TalkReplyPayload::handle);
+        payloadRegistrar.playToClient(
+                StreetTalkPayload.TYPE, StreetTalkPayload.STREAM_CODEC, StreetTalkPayload::handle);
         payloadRegistrar.playToClient(
                 LedgerDataPayload.TYPE, LedgerDataPayload.STREAM_CODEC, LedgerDataPayload::handle);
         payloadRegistrar.playToClient(

@@ -61,6 +61,9 @@ public final class ResidentMenuData {
         if (profile) {
             if (person == null) return;
             reply = profile(level, village, person, governs);
+            if (level.getEntity(id) instanceof TownsfolkEntity speaker)
+                reply.getAsJsonObject("resident")
+                        .addProperty("regard", speaker.regard(player.getUUID()));
         } else if (!governs) {
             reply = new JsonObject();
             reply.addProperty("residentMenu", "homes");
@@ -124,6 +127,10 @@ public final class ResidentMenuData {
                 relatives.add(other.name);
         }
         row.add("familyNames", relatives);
+        if (governs) {
+            var status = village.families.status(person.id);
+            if (!Text.isEmpty(status)) row.add("familyStatus", Text.json(status));
+        }
         if (village.families.engaged(person.id)) {
             var partner = village.roster.get(village.families.partner(person.id));
             if (partner != null) row.addProperty("partnerName", partner.name);

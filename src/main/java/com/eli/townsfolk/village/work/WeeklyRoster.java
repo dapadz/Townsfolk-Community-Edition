@@ -256,6 +256,11 @@ public final class WeeklyRoster {
         return Math.max(0, 3 - guards.size());
     }
 
+    /** Stable order for the daily watch, after applying absences and emergency cover. */
+    public List<UUID> availableGuards(long day) {
+        return guards.stream().filter(id -> !unavailable.contains(id) && !off(id, day)).toList();
+    }
+
     public int watchShortage() {
         return Math.max(
                 0, 2 - (int) guards.stream().filter(id -> !unavailable.contains(id)).count());

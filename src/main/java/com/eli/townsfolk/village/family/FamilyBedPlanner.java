@@ -211,12 +211,16 @@ final class FamilyBedPlanner {
                 free.stream()
                         .filter(
                                 bed ->
-                                        family.married && family.held.contains(bed.asLong())
-                                                || canMoveIn(family, mother, home, bed))
+                                        family.married
+                                                ? family.held.contains(bed.asLong())
+                                                        || HomeBeds.usableCradle(mother, home, bed)
+                                                : canMoveIn(family, mother, home, bed))
                         .findFirst()
                         .orElse(null);
-        if (spare == null && !free.isEmpty() && NavigationTargets.deferred(mother))
-            return Deferred.RETRY;
+        if (!family.married
+                && spare == null
+                && !free.isEmpty()
+                && NavigationTargets.deferred(mother)) return Deferred.RETRY;
         if (spare == null && !family.married) return new Shortage(needed);
         return new Plan(home, beds, spare);
     }
@@ -249,7 +253,7 @@ final class FamilyBedPlanner {
      */
     private boolean canMoveIn(Family family, TownsfolkEntity person, Building home, BlockPos bed) {
         if (family.married) return HomeBeds.canAssign(person, home, bed);
-        boolean planning = family.held.isEmpty();
+        boolean planning = family.held.isEmpty() || !family.father.equals(village.weddingGroom);
         if (!planning && !Objects.equals(family.home, home.framePos.asLong()))
             return HomeBeds.canAssign(person, home, bed);
         long now = person.level().getGameTime();

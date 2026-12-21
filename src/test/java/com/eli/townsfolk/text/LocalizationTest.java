@@ -175,6 +175,7 @@ class LocalizationTest {
                     new com.eli.townsfolk.network.resident.TalkReplyPayload(
                             42,
                             75,
+                            103,
                             List.of(
                                     Text.t(
                                             "text.townsfolk.gift.thanks",
@@ -188,9 +189,29 @@ class LocalizationTest {
                     com.eli.townsfolk.network.resident.TalkReplyPayload.STREAM_CODEC.decode(buffer);
             assertEquals(42, received.entityId());
             assertEquals(75, received.regard());
+            assertEquals(103, received.request());
+            buffer.clear();
+            var ask = new com.eli.townsfolk.network.resident.TalkPayload(42, 5, 103);
+            com.eli.townsfolk.network.resident.TalkPayload.STREAM_CODEC.encode(buffer, ask);
+            assertEquals(
+                    ask,
+                    com.eli.townsfolk.network.resident.TalkPayload.STREAM_CODEC.decode(buffer));
+            buffer.clear();
+            var line =
+                    new com.eli.townsfolk.network.resident.StreetTalkPayload(
+                            42, 24, 60, Text.t("village.street.neighbour", "Аня"));
+            com.eli.townsfolk.network.resident.StreetTalkPayload.STREAM_CODEC.encode(buffer, line);
+            var subtitle =
+                    com.eli.townsfolk.network.resident.StreetTalkPayload.STREAM_CODEC.decode(
+                            buffer);
+            assertEquals(42, subtitle.speaker());
+            assertEquals(24, subtitle.listener());
+            assertEquals(60, subtitle.duration());
+            assertEquals("Hi, Аня! How’s your street?", subtitle.line().getString());
             assertEquals(
                     "Ёлка;| thanks you for 3 × Bread.", received.said().getFirst().getString());
             language("ru_ru");
+            assertEquals("Привет, Аня! Как у вас на улице?", subtitle.line().getString());
             assertEquals(
                     "Ёлка;| благодарит вас за подарок: 3 × Хлеб.",
                     received.said().getFirst().getString());

@@ -21,8 +21,10 @@ import net.minecraft.resources.ResourceLocation;
 final class BookGuards {
     String selected = "";
     private boolean reveal;
+    private BookDeployment deployment;
 
     void select(String id) {
+        deployment = null;
         reveal = !selected.equals(id);
         selected = id;
     }
@@ -46,6 +48,10 @@ final class BookGuards {
                         .findFirst()
                         .orElse(roster.getFirst());
         if (!selected.equals(str(chosen, "id"))) select(str(chosen, "id"));
+        if (deployment != null) {
+            deployment.draw(u, b, this);
+            return;
+        }
         int listWidth = Math.clamp(b.w() * 23 / 100, 158, 300);
         int gearWidth = Math.clamp(b.w() * 29 / 100, 186, 400);
         var list = new Box(b.x(), b.y(), listWidth, b.h());
@@ -56,7 +62,15 @@ final class BookGuards {
     }
 
     private void roster(BookUi u, Box box, List<JsonObject> people, JsonObject guard) {
-        var area = card(u, box, text("roster"), "", Integer.toString(people.size()), null);
+        var body = card(u, box, text("roster"), "", Integer.toString(people.size()), null);
+        var area = new Box(body.x(), body.y(), body.w(), body.h() - 24);
+        var button = new Box(body.x(), body.bottom() - 20, body.w(), 20);
+        u.button(
+                button,
+                text("deployment"),
+                yes(u.data, "watchDistributed"),
+                () -> deployment = new BookDeployment(u, guard));
+        u.tip(button, text("deploymentHelp"));
         int h = Math.clamp(area.h() / 6, 32, 41);
         if (reveal) {
             u.screen.setScroll(

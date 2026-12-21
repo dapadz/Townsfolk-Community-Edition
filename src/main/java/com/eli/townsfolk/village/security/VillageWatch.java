@@ -6,6 +6,7 @@ import com.eli.townsfolk.entity.TownsfolkEntity;
 import com.eli.townsfolk.entity.ai.guard.GuardKit;
 import com.eli.townsfolk.entity.ai.guard.GuardRetreatGoal;
 import com.eli.townsfolk.text.Text;
+import com.eli.townsfolk.village.Calendar;
 import com.eli.townsfolk.village.ResidentRecord;
 import com.eli.townsfolk.village.Village;
 import com.eli.townsfolk.village.VillageSavedData;
@@ -49,6 +50,9 @@ public final class VillageWatch {
     private final Map<UUID, Trace> traces = new HashMap<>();
     private final Map<UUID, Long> alerts = new LinkedHashMap<>();
     private final Map<Long, Long> covered = new LinkedHashMap<>(), danger = new LinkedHashMap<>();
+    private boolean distributed;
+    private Map<UUID, WatchDeployment> deployment = Map.of();
+    private long plannedDay = Long.MIN_VALUE, plannedAt = Long.MIN_VALUE;
     private long nextBell;
     private long lastPreview = Long.MIN_VALUE;
     private final Map<UUID, Long> previewUntil = new HashMap<>();
@@ -74,6 +78,28 @@ public final class VillageWatch {
         this.town = town;
     }
 
+    public void distribute(boolean enabled) {
+        distributed = enabled;
+        plannedAt = Long.MIN_VALUE;
+    }
+
+    private Map<UUID, WatchDeployment> plan(ServerLevel level) {
+        long now = level.getGameTime(), day = Calendar.day(level);
+        if (plannedDay != day
+                || plannedAt == Long.MIN_VALUE
+                || now < plannedAt
+                || now - plannedAt >= 20) {
+            deployment = WatchDeployment.plan(level, town, day);
+            plannedDay = day;
+            plannedAt = now;
+        }
+        return deployment;
+    }
+
+    public @Nullable WatchDeployment assignment(ServerLevel level, UUID guard) {
+        return distributed ? plan(level).get(guard) : null;
+    }
+
     /** Planned anchors are distinct from the final street destination and actual path. */
     public record Trace(
             List<BlockPos> anchors,
@@ -87,6 +113,26 @@ public final class VillageWatch {
         public Trace {
             anchors = List.copyOf(anchors);
             plan = plan.stream().map(List::copyOf).toList();
+        }
+
+        /** Never renumber saved waypoints just because one is currently unsafe. */
+        public List<BlockPos> displayPoints(WatchOrders order) {
+            return mode.equals("manual") && !order.points().isEmpty() ? order.points() : anchors;
+        }
+
+        public int displayIndex(WatchOrders order) {
+            if (index < 0 || index >= anchors.size()) return -1;
+            return displayPoints(order).indexOf(anchors.get(index));
+        }
+
+        public int blockedMask(WatchOrders order) {
+            var points = displayPoints(order);
+            int mask = 0;
+            for (int i = 0; i < Math.min(points.size(), WatchOrders.LIMIT); i++) {
+                var point = points.get(i);
+                if (!anchors.contains(point) || point.equals(skipped)) mask |= 1 << i;
+            }
+            return mask;
         }
 
         public Trace(
@@ -109,6 +155,7 @@ public final class VillageWatch {
     }
 
     public void remove(UUID id) {
+        plannedAt = Long.MIN_VALUE;
         orders.remove(id);
         traces.remove(id);
         previewUntil.remove(id);
@@ -136,6 +183,8 @@ public final class VillageWatch {
         WatchOrders next = orders(guard).edit(action, value, point);
         if (next == null) return false;
         orders.put(guard, next);
+        plannedAt = Long.MIN_VALUE;
+        traces.remove(guard);
         if (action.equals("watch_add")
                 || action.equals("watch_focus")
                 || action.equals("watch_remove")
@@ -171,6 +220,7 @@ public final class VillageWatch {
                         accepted);
         if (!previous.equals(next)) {
             orders.put(guard, next);
+            plannedAt = Long.MIN_VALUE;
             traces.remove(guard);
         }
         return true;
@@ -325,10 +375,10 @@ public final class VillageWatch {
      * destinations.
      */
     public void visited(ServerLevel level, BlockPos point) {
-        if (StreetRoute.exposed(level, town, point)) remember(covered, point, level.getGameTime());
+        if (StreetRoute.walkable(level, town, point)) remember(covered, point, level.getGameTime());
     }
 
-    private static long cell(BlockPos point) {
+    static long cell(BlockPos point) {
         return BlockPos.asLong((point.getX() & ~7) + 4, 0, (point.getZ() & ~7) + 4);
     }
 
@@ -382,6 +432,28 @@ public final class VillageWatch {
         }
         out.add("security", cells);
         routes.describe(out);
+        out.addProperty("watchDistributed", distributed);
+        var shifts = new JsonArray();
+        plan(level)
+                .forEach(
+                        (id, duty) -> {
+                            var row = duty.describe(id);
+                            var trace = traces.get(id);
+                            // The standing manual route is already on the resident's record.
+                            if (distributed
+                                    && trace != null
+                                    && !trace.mode().equals("manual")
+                                    && duty.duty() != WatchDeployment.Duty.MANUAL) {
+                                var stops = new JsonArray();
+                                for (var point : trace.anchors())
+                                    stops.add(Text.row(point.getX(), point.getY(), point.getZ()));
+                                row.add("watchPoints", stops);
+                                row.addProperty("watchPoint", trace.index() + 1);
+                                row.addProperty("watchBlocked", trace.blockedMask(orders(id)));
+                            }
+                            shifts.add(row);
+                        });
+        out.add("watchDeployment", shifts);
     }
 
     public CompoundTag save() {
@@ -393,6 +465,7 @@ public final class VillageWatch {
                     data.putUUID("guard", id);
                     list.add(data);
                 });
+        tag.putBoolean("distributed", distributed);
         tag.put("orders", list);
         tag.put("routes", routes.save());
         tag.putLongArray("coverage", pack(covered));
@@ -420,7 +493,7 @@ public final class VillageWatch {
         traces.clear();
         previewUntil.clear();
         orders.clear();
-        traces.clear();
+        distribute(tag.getBoolean("distributed"));
         routes.load(tag.getCompound("routes"));
         for (Tag raw : tag.getList("orders", Tag.TAG_COMPOUND)) {
             var entry = (CompoundTag) raw;

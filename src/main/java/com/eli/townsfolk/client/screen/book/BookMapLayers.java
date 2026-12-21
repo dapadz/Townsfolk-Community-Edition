@@ -251,7 +251,8 @@ final class BookMapLayers {
             int a = map.sx(x + .5), b = map.sz(z + .5);
             if (!viewport.has(a, b)) continue;
             var mark = new Box(a - 8, b - 6, 16, 13);
-            u.fill(mark, GOLD);
+            boolean blocked = (n(guard, "watchBlocked") & (1 << i)) != 0;
+            u.fill(mark, blocked ? RED : n(guard, "watchPoint") == i + 1 ? CYAN : GOLD);
             u.center(Integer.toString(i + 1), mark, DARK);
             u.tip(
                     mark,

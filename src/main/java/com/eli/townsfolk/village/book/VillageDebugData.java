@@ -126,20 +126,22 @@ public final class VillageDebugData {
                         }
                     data.put("plan", legs);
                     data.putString("mode", trace.mode());
-                    data.putString("route", village.watch.routes.assignedName(guard.getUUID()));
-                    data.putInt("index", trace.index() + 1);
-                    data.putInt("total", trace.anchors().size());
+                    var points = trace.displayPoints(orders);
+                    if (trace.mode().equals("manual"))
+                        data.putString("route", village.watch.routes.assignedName(guard.getUUID()));
+                    int index = trace.displayIndex(orders);
+                    data.putInt("index", index + 1);
+                    data.putInt("total", points.size());
+                    data.putInt("blocked", trace.blockedMask(orders));
                     data.putLongArray(
                             "points",
-                            trace.anchors().stream()
-                                    .limit(256)
-                                    .mapToLong(BlockPos::asLong)
-                                    .toArray());
-                    if (trace.anchors().size() > 256) tag.putBoolean("truncated", true);
-                    if (trace.destination() != null)
+                            points.stream().limit(256).mapToLong(BlockPos::asLong).toArray());
+                    if (points.size() > 256) tag.putBoolean("truncated", true);
+                    if (index >= 0 && trace.destination() != null)
                         data.putLong("goal", trace.destination().asLong());
                     if (trace.skipped() != null) {
                         data.putLong("failed", trace.skipped().asLong());
+                        data.putInt("failedIndex", points.indexOf(trace.skipped()) + 1);
                         data.putString("reason", trace.reason());
                     }
                 }

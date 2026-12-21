@@ -183,6 +183,8 @@ public final class VillageOverviewScreen extends Screen {
                 if (person == null) continue;
                 person.addProperty(
                         yes(couple, "married") ? "spouse" : "partner", member.equals(a) ? b : a);
+                if (couple.has("familyStatus"))
+                    person.add("familyStatus", couple.get("familyStatus"));
                 if (couple.has("request")) person.add("housingRequest", couple.get("request"));
             }
         }
@@ -618,15 +620,15 @@ public final class VillageOverviewScreen extends Screen {
     }
 
     private void browse(BookUi u, Box b) {
+        if (tab == 2 && residents.tree.visible()) {
+            residents.tree.draw(u, b);
+            return;
+        }
         int listWidth = tab == 1 && map.wide ? 0 : Math.clamp(b.w() * 23 / 100, 158, 310);
         Box list = new Box(b.x(), b.y(), listWidth, b.h());
         top = listWidth == 0 ? 0 : residents.roster(u, list);
         JsonObject selected = selected();
         int x = list.right() + 6;
-        if (tab == 2 && residents.tree.visible()) {
-            residents.tree.draw(u, new Box(x, b.y(), b.right() - x, b.h()));
-            return;
-        }
         if (tab != 1) {
             Box middle = new Box(x, b.y(), (b.right() - x) * 48 / 100, b.h());
             if (selected == null) {

@@ -199,12 +199,18 @@ public final class StreetRoute {
             }
             return true;
         }
+        // Exposure only checks the sky. A mounted route or a cached step across a
+        // dismantled bridge still needs dry support. Doors and gates may be opened.
+        if (!Double.isFinite(Passages.floor(level, to, .6, 1.95))) return false;
         if (exposed(level, town, to)) {
             if (from.getX() != to.getX() && from.getZ() != to.getZ()) {
                 // Both corners must be clear when a diagonal skims a private entrance.
                 BlockPos first = new BlockPos(from.getX(), to.getY(), to.getZ());
                 BlockPos second = new BlockPos(to.getX(), to.getY(), from.getZ());
-                if (!exposed(level, town, first) || !exposed(level, town, second)) return false;
+                if (!exposed(level, town, first)
+                        || !exposed(level, town, second)
+                        || !Double.isFinite(Passages.floor(level, first, .6, 1.95))
+                        || !Double.isFinite(Passages.floor(level, second, .6, 1.95))) return false;
             }
             return true;
         }

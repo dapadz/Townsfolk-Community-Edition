@@ -8,6 +8,12 @@ Keep an empty bucket and suitable feed in the work chest. A Farm & Charm wooden 
 
 Empty troughs take priority over collecting produce and searching for escaped animals. A long search pauses for a farm check. Large herds can drink a refill immediately. In the building profile, compare water remaining, fed adults and sale status. The well counter shows equipment within the marked site.
 
+## Breeding cats and wolves
+
+1. Enable breeding in the pet nursery, leave space for offspring and keep two adult village animals of the same species **less than eight blocks apart**. The tamer needs to reach both. Parrots can be fed but cannot breed.
+2. Leave at least two portions of suitable food in the work chest. Use meat for wolves and raw fish for cats. If one species lacks feed, the tamer checks other pairs. Check the worker’s status for missing feed, a full nursery or animals too far apart.
+3. If one cat or wolf is missing a mate, enable purchases. The nursery can seek a partner even if the other species already has a pair. A purchase still needs an available supplier, space and funds.
+
 ## Configure livestock sales
 
 1. Enable sales in the pen settings and set a herd limit and adult reserve. Breeding leaves one third of the difference free, rounded down. With a limit of 12 and a reserve of 6, the target is 10. Lowering the limit keeps existing animals.

@@ -76,22 +76,15 @@ final class PatrolMap {
         }
         buildings(u);
         int target = editor.point;
-        for (int i = 0; i < editor.legs.size(); i++) {
-            var leg = editor.legs.get(i);
-            boolean selected = !points.isEmpty() && (i + 1) % points.size() == target;
-            for (int j = 1; j < leg.size(); j++) segment(u, leg.get(j - 1), leg.get(j), selected);
-        }
-        for (int i = 0; i < points.size(); i++) {
-            var p = points.get(i);
-            Box mark = pin(p);
-            if (held == i && dragging) mark = new Box(u.mx - 7, u.my - 7, 15, 15);
-            if (!viewport.has(mark.x() + 7, mark.y() + 7)) continue;
-            int accent = editor.failed == i ? RED : target == i ? CYAN : GOLD;
-            u.fill(mark, accent);
-            if (i != target && !u.hover(mark)) u.fill(mark.inset(1), DARK);
-            u.center(Integer.toString(i + 1), mark, (target == i || u.hover(mark)) ? DARK : accent);
-            u.tip(mark, BookWatch.labelFor("point", i + 1) + " · " + p.toShortString());
-        }
+        // A return leg can share the entire outward street. Always draw the selected leg last.
+        int selected = points.isEmpty() ? -1 : Math.floorMod(target - 1, points.size());
+        for (int i = 0; i < editor.legs.size(); i++) if (i != selected) leg(u, i, false);
+        if (selected >= 0 && selected < editor.legs.size()) leg(u, selected, true);
+        int hover = dragging ? held : nearest(u.mx, u.my);
+        for (int i = 0; i < points.size(); i++)
+            if (i != target && i != hover) drawPoint(u, i, false);
+        if (!points.isEmpty() && target != hover) drawPoint(u, target, false);
+        if (hover >= 0) drawPoint(u, hover, true);
         if (u.hover(viewport) && editor.placing() && !dragging) {
             u.fill(new Box(u.mx - 6, u.my, 13, 1), CYAN);
             u.fill(new Box(u.mx, u.my - 6, 1, 13), CYAN);
@@ -119,6 +112,41 @@ final class PatrolMap {
             legend = position(u.mx, u.my).getX() + "  /  " + position(u.mx, u.my).getZ();
         u.text(legend, key.x() + 1, y + 5, key.w() - 1, MUTED);
         u.tip(key, label("mapHelp"));
+    }
+
+    private void leg(BookUi u, int index, boolean selected) {
+        var leg = editor.legs.get(index);
+        for (int j = 1; j < leg.size(); j++) segment(u, leg.get(j - 1), leg.get(j), selected);
+    }
+
+    /** At low zoom the pins overlap. Highlight and drag the same, closest centre. */
+    private int nearest(double mouseX, double mouseY) {
+        if (!viewport.has(mouseX, mouseY)) return -1;
+        double distance = Double.POSITIVE_INFINITY;
+        int closest = -1;
+        var points = editor.draft.points();
+        for (int i = 0; i < points.size(); i++) {
+            var p = points.get(i);
+            if (!viewport.has(x(p), z(p)) || !pin(p).has(mouseX, mouseY)) continue;
+            double d = Math.hypot(mouseX - x(p), mouseY - z(p));
+            if (d < distance || d == distance && i == editor.point) {
+                distance = d;
+                closest = i;
+            }
+        }
+        return closest;
+    }
+
+    private void drawPoint(BookUi u, int i, boolean hover) {
+        var p = editor.draft.points().get(i);
+        var mark = held == i && dragging ? new Box(u.mx - 7, u.my - 7, 15, 15) : pin(p);
+        if (!viewport.has(mark.x() + 7, mark.y() + 7)) return;
+        int accent = editor.failed == i ? RED : editor.point == i ? CYAN : GOLD;
+        boolean bright = editor.point == i || hover;
+        u.fill(mark, accent);
+        if (!bright) u.fill(mark.inset(1), DARK);
+        u.center(Integer.toString(i + 1), mark, bright ? DARK : accent);
+        if (hover) u.tip(mark, BookWatch.labelFor("point", i + 1) + " · " + p.toShortString());
     }
 
     private void buildings(BookUi u) {
@@ -181,15 +209,9 @@ final class PatrolMap {
             return true;
         }
         if (button != 0) return false;
-        held = -1;
+        held = nearest(x, y);
         dragging = false;
-        var points = editor.draft.points();
-        for (int i = 0; i < points.size(); i++)
-            if (pin(points.get(i)).has(x, y)) {
-                held = i;
-                editor.select(i);
-                break;
-            }
+        if (held >= 0) editor.select(held);
         if (held < 0 && editor.placing()) {
             editor.place(position(x, y), -1);
             return true;

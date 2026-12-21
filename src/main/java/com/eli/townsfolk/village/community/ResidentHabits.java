@@ -119,8 +119,10 @@ public final class ResidentHabits {
         var lines = new JsonArray();
         if (f.getProfession() == Profession.PENSIONER && f.getVillage() != null) {
             var old = f.getVillage().pensions.formerTrade(f.getUUID());
-            if (old.assignable)
+            if (old.assignable) {
+                out.add("formerTrade", Text.json(old.displayName(f.isFemale())));
                 lines.add(Text.json(Text.t("village.leave.former", old.displayName(f.isFemale()))));
+            }
         }
         if (f.getVillage() != null && f.getVillage().sickLeave.isCover(f.getUUID()))
             lines.add(Text.json(Text.t("village.leave.cover")));

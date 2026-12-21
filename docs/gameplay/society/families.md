@@ -14,18 +14,28 @@ In **Village Ledger → Residents**, choose a resident to see planned meetings, 
 4. **Engage.** Two completed dates, at least 20 friendship points each way and no grievances are required. The town registers up to one engagement per day and rechecks couples who were absent in the morning when they return.
 5. **Marry.** Engaged residents keep their existing beds until a suitable home is reserved. The town then schedules the wedding two to four days later. Both partners must be together at the ceremony. Absence postpones it.
 
+The town checks housing for other engaged couples even while a ceremony is on the calendar. After two postponements the couple keeps its reserved beds and returns to the queue so another wedding can go ahead.
+
 ## Diagnose a blocked move
 
 - Prepare **at least three reachable beds in one home** for a couple without children. Add one bed per minor child. Check both availability and access.
-- Adult children may stay in their parents' apartment until forming a family. A spouse cannot automatically move into it.
+- If an adult child occupies the last bed, the town can help them move when a suitable replacement is reachable. A fixed housing assignment or a tied workplace can prevent the move.
 - For a live-in worker, inspect the workshop bedroom. Two different tied workplaces may require one partner to change jobs.
 - Keep entrances, beds and the ceremony site accessible. Long paths are checked in stages. The town rechecks reserved beds before the move.
 
 ## When children can arrive
 
-Spouses must live together, have a reachable spare bed, be fed and have mood above 45. Both parents must be loaded. Each parent waits 12,000–17,999 game ticks after a birth. Births in the same town are at least 6,000 ticks apart.
+Open a resident’s profile and check the family status. A home with three beds can still be waiting for a wedding, a parent to return or access to the child’s bed. A request to expand housing appears when the family needs space. For live-in staff, check who occupies each bed at the workplace.
+
+Both spouses must be at their shared home in a loaded area, with a reachable spare bed. They must be healthy, fed, free and have mood above 45. A birth can take place from the day after the wedding. The child arrives at home.
+
+Among ready couples, priority goes to those with fewer children together, then to those eligible for longer. After a birth the family waits **3–5 town days**. Births across the town remain at least 6,000 ticks apart. A blocked bed allows another ready couple to take a turn.
 
 If homes are available but families remain rare, inspect evening routes, shift endings, food access and places to meet in the park or square.
+
+## Read the family tree
+
+Open **Residents → Families**. Parents appear above the selected resident. Siblings share the same row, a spouse appears beside the resident and children appear below. Use the arrows and zoom controls for a large family. Select a relative to follow their branch, then go back to return.
 
 [Housing and lodging](../buildings/lodging.md) · [City life](../culture/city-life.md)
 

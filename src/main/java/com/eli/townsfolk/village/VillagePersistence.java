@@ -92,6 +92,7 @@ final class VillagePersistence {
         village.watch.load(tag.getCompound("Watch"));
         village.defense.load(tag.getCompound("CityDefense"));
         village.celebrations.load(tag.getList("Banquets", Tag.TAG_COMPOUND));
+        if (tag.contains("Residents")) village.families.clearMissingEngagements();
         if (tag.contains("Territory"))
             village.territory.load(tag.getList("Territory", Tag.TAG_COMPOUND));
         else village.territory.rebuild(village.buildings.values());

@@ -219,6 +219,10 @@ final class BookAgriculture {
         var p = draft == null || !u.governs ? original : draft;
         boolean sells = PenSettings.sells(type), milk = PenSettings.dairy(type);
         c.heading(t("pen"));
+        if (b.has("cats")) {
+            c.line(pen("pets", n(b, "cats"), n(b, "wolves")), CYAN);
+            c.line(pen("petFood"), MUTED);
+        }
         c.step(
                 pen("limit", p.limit()),
                 p.limit(),

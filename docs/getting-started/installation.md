@@ -1,11 +1,11 @@
-# Install Townsfolk Community Edition 2.0.0
+# Install Townsfolk Community Edition 2.0.1
 
 | Component | Version for this guide |
 | --- | --- |
 | Minecraft Java Edition | 1.21.1 |
 | NeoForge | 21.1.268 |
 | Java | 21 |
-| Mod file | `townsfolk-ce-2.0.0-mc1.21.1-neoforge.jar` |
+| Mod file | `townsfolk-ce-2.0.1-mc1.21.1-neoforge.jar` |
 
 **Before opening an existing world**, stop the game or server and back up the world, `mods/` and `config/` together. Read the [migration guide](../migration/2.0.0.md) before upgrading. By default, Townsfolk can replace villagers and adapt village buildings as the world loads.
 

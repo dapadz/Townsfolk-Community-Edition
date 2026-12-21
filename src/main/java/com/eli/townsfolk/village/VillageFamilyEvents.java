@@ -1,6 +1,5 @@
 package com.eli.townsfolk.village;
 
-import com.eli.townsfolk.entity.Profession;
 import com.eli.townsfolk.entity.TownsfolkEntity;
 import com.eli.townsfolk.text.Text;
 import com.eli.townsfolk.village.community.Events;
@@ -10,7 +9,6 @@ import com.eli.townsfolk.village.community.VillageMeetingPlace;
 import com.eli.townsfolk.village.family.FamilyHousing;
 import com.eli.townsfolk.village.work.Schedule;
 import com.eli.townsfolk.world.LoadedChunks;
-import java.util.ArrayList;
 import java.util.UUID;
 import net.minecraft.ChatFormatting;
 import net.minecraft.server.level.ServerLevel;
@@ -74,6 +72,13 @@ final class VillageFamilyEvents {
     }
 
     void keepWedding(Village village, long time) {
+        if (village.weddingDay >= 0
+                && !village.weddingHeld
+                && (!village.roster.containsKey(village.weddingGroom)
+                        || !village.roster.containsKey(village.weddingBride))) {
+            village.families.clearMissingEngagements();
+            if (village.weddingDay < 0) data.setDirty();
+        }
         if (village.weddingDay >= 0L) {
             if (time > village.weddingDay) {
                 // A skipped night can advance the calendar before this booking has
@@ -85,8 +90,10 @@ final class VillageFamilyEvents {
                                 village.families.partner(village.weddingGroom))) {
                     clearBanns(village);
                 } else {
-                    village.weddingDay = time;
-                    Events.invalidate(village);
+                    if (!yieldDate(village, time)) {
+                        village.weddingDay = time;
+                        Events.invalidate(village);
+                    }
                 }
                 this.data.setDirty();
             }
@@ -98,6 +105,7 @@ final class VillageFamilyEvents {
                     // If this village day began after the scheduled start, the next
                     // dawn still belongs to it. Do not mark the couple late at night.
                     if (now - VillageClock.get(level).progress() > window[0]) return;
+                    if (yieldDate(village, time)) return;
                     undress(village);
                     village.weddingDay = time + 1;
                     Events.invalidate(village);
@@ -122,6 +130,7 @@ final class VillageFamilyEvents {
                         currentResident.setWeddingDress(true);
                         if (!village.weddingHeld) {
                             if (village.funeralDay == time && !Text.isEmpty(village.funeralFor)) {
+                                if (yieldDate(village, time)) return;
                                 village.weddingDay = time + 1L;
                                 Events.invalidate(village);
                                 undress(village);
@@ -144,6 +153,7 @@ final class VillageFamilyEvents {
                                             return;
                                         // Keep the engagement in the housing queue if the
                                         // reservation became unusable.
+                                        village.families.yieldWedding(resident.getUUID(), time);
                                         clearBanns(village);
                                         this.data.setDirty();
                                     } else {
@@ -205,6 +215,24 @@ final class VillageFamilyEvents {
         }
     }
 
+    private boolean yieldDate(Village village, long day) {
+        if (village.weddingGroom == null
+                || !village.families.yieldWedding(village.weddingGroom, day)) {
+            data.setDirty();
+            return false;
+        }
+        var message =
+                Text.t(
+                        "village.family.requeued",
+                        village.weddingGroomName,
+                        village.weddingBrideName);
+        village.record(day, VillageEvent.Kind.NOTE, message);
+        manager.announce(village, message);
+        clearBanns(village);
+        data.setDirty();
+        return true;
+    }
+
     private @Nullable TownsfolkEntity weddingResident(Village village, @Nullable UUID id) {
         return id != null
                         && level.getEntity(id) instanceof TownsfolkEntity person
@@ -252,28 +280,15 @@ final class VillageFamilyEvents {
 
     void tryBirth(Village village, long now) {
         if (now - village.lastBirth < 6000L) return;
-        var candidates = new ArrayList<TownsfolkEntity>();
-        for (var person : village.residents()) {
-            if (!person.isFemale()
-                    && person.isMarried()
-                    && person.isAlive()
-                    && person.canBreedNow(now)
-                    && person.getProfession() != Profession.GUARD) candidates.add(person);
-        }
-        if (candidates.isEmpty()) return;
-        int offset = this.level.getRandom().nextInt(candidates.size());
-        for (int i = 0; i < candidates.size(); i++) {
-            var father = candidates.get((offset + i) % candidates.size());
-            if (!(this.level.getEntity(father.getSpouse()) instanceof TownsfolkEntity mother)
-                    || !mother.isFemale()
-                    || !mother.isAlive()
-                    || mother.getVillage() != village
-                    || mother.getProfession() == Profession.GUARD
-                    || !mother.canBreedNow(now)) continue;
+        for (var pair : village.families.birthCandidates(level, now)) {
+            var father = pair.father();
+            var mother = pair.mother();
             var cradle = village.families.cradle(this.level, father, mother);
-            if (cradle == null) continue;
-            TownsfolkEntity child = manager.spawnResident(village, cradle.bed(), Profession.CHILD);
-            if (child == null) return;
+            TownsfolkEntity child = cradle == null ? null : manager.spawnChild(village, cradle);
+            if (child == null) {
+                village.families.blockedCradle(father.getUUID());
+                continue;
+            }
             child.inheritFrom(father, mother);
             village.families.welcome(father, child, cradle);
             father.setBreedCooldown(now);

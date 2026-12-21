@@ -22,6 +22,14 @@ Open **Village Ledger → Safety**. To issue orders or save routes, hold the led
 
 Provide a weaponsmith's workshop, an armoury with storage and money in the treasury. The weaponsmith delivers gear to the armoury. Guards collect it and return replaced items. Shields and spare weapons wear out too. A guard kitchen supplies meals.
 
+## Assign patrols by shift
+
+Open **Safety → Guards → Town watch** to preview the current roster. Anyone who can read the ledger can inspect it. With management rights, select **Assign patrols** to turn on automatic assignments for this town. The option starts off.
+
+The watch follows the working schedule, including days off and cover. Manual routes and districts take priority during their shifts. Available day and night guards cover loaded posts first, then public venues and neighbourhoods. Evening relief focuses on busy streets. Surplus guards choose streets on their own.
+
+**Stop automatic assignments** returns the watch to individual patrol decisions. Saved routes, personal stops and shifts remain in place.
+
 ## Configure a guard
 
 Select a name under **Guards**, or open **Residents → Guard details**. The centre shows health, duty status and current shift. **Resident profile** opens the full record. Check equipped items, arrows and satiety on the right.
@@ -103,7 +111,7 @@ The readout shows one guard's name, route or activity, current stop and distance
 | Option | Effect |
 | --- | --- |
 | Path to target | A solid turquoise line with arrows follows the guard's current path. |
-| Waypoint numbers | Ground markers and floating numbers show visit order. The current stop is turquoise, the rest gold. |
+| Waypoint numbers | The current stop is turquoise. A red cross marks a blocked stop. Other stops keep their saved numbers. |
 | Planned street route | Gold dashes show verified legs. The plan fills in as the server checks each leg. |
 | Obstacle marker | A red box marks a skipped stop. The readout explains blocked ground, indoor locations, unloaded areas and inaccessible streets or mounted paths. |
 | Coordinates | Adds target and problem coordinates. |

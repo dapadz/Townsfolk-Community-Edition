@@ -501,8 +501,14 @@ public final class VillageOverview {
         if (meeting != null) row.add("meeting", Text.json(meeting));
         row.addProperty("profession", profession.key());
         if (profession == Profession.GUARD) {
-            village.watch.orders(r.id).describe(row);
+            var orders = village.watch.orders(r.id);
+            orders.describe(row);
             row.addProperty("watchRoute", village.watch.routes.assigned(r.id));
+            var trace = village.watch.trace(r.id);
+            if (trace != null && trace.mode().equals("manual")) {
+                row.addProperty("watchPoint", trace.displayIndex(orders) + 1);
+                row.addProperty("watchBlocked", trace.blockedMask(orders));
+            }
             JsonArray gear = new JsonArray();
             if (f != null) {
                 for (var slot : net.minecraft.world.entity.EquipmentSlot.values()) {

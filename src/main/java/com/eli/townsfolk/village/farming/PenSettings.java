@@ -19,6 +19,7 @@ import com.eli.townsfolk.world.LoadedChunks;
 import com.google.gson.JsonObject;
 import java.util.*;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.decoration.ItemFrame;
 import net.minecraft.world.level.ChunkPos;
@@ -97,6 +98,12 @@ public final class PenSettings {
         }
         if (!inspect || !BuildingScanner.contentsLoaded(level, b)) return;
         var herd = Husbandry.herd(level, b);
+        if (b.type == BuildingType.PET_PASTURE) {
+            row.addProperty(
+                    "wolves", herd.stream().filter(a -> a.getType() == EntityType.WOLF).count());
+            row.addProperty(
+                    "cats", herd.stream().filter(a -> a.getType() == EntityType.CAT).count());
+        }
         if (village != null && b.sellAnimals && Husbandry.livestock(b.type) && sells(b.type)) {
             row.addProperty("saleReason", LivestockMarket.outlet(level, village, b, herd));
             row.addProperty("exportQuota", village.exportLevel * 2);

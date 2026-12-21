@@ -14,4 +14,4 @@ The original by **Eli** already had jobs, households, a treasury and a watch. Co
 
 **New** marks an addition to the original. **Expanded** means the original system gained options. **Reworked** describes a change to the way it operates. **Fixed** identifies a correction within this project. **Visual** covers art and animation. **Integration** identifies features involving another mod.
 
-[All 57 jobs](../reference/professions.md) · [60 building types](../reference/buildings.md) · [2.0.0 changes](../updates/2.0.0-the-city-watch.md)
+[All 57 jobs](../reference/professions.md) · [60 building types](../reference/buildings.md) · [2.0.1 changes](../updates/2.0.1-the-city-watch.md)

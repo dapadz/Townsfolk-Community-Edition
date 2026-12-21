@@ -16,6 +16,7 @@ import com.eli.townsfolk.village.building.BuildingZones;
 import com.eli.townsfolk.village.community.VillageAnnouncements;
 import com.eli.townsfolk.village.economy.Bank;
 import com.eli.townsfolk.village.economy.Market;
+import com.eli.townsfolk.village.family.FamilyHousing;
 import com.eli.townsfolk.village.farming.AgriculturalDemand;
 import com.eli.townsfolk.village.farming.PenSettings;
 import com.eli.townsfolk.village.farming.Stock;
@@ -962,6 +963,16 @@ public class VillageManager {
                 0.02);
     }
 
+    /** The family already resolved its unit. An overlapping hall must not capture the birth. */
+    @Nullable TownsfolkEntity spawnChild(Village village, FamilyHousing.Cradle cradle) {
+        Vec3 spot =
+                VillageArrivals.nearby(
+                        level, cradle.bed(), ModEntities.TOWNSFOLK.get(), cradle.home());
+        TownsfolkEntity child = addTownsfolk(spot, Profession.CHILD);
+        if (child != null) child.setVillageId(village.id);
+        return child;
+    }
+
     public @Nullable TownsfolkEntity spawnResident(
             Village village, BlockPos anchor, Profession profession) {
         Building home = profession == Profession.CHILD ? village.pointBuilding(anchor) : null;
@@ -1087,7 +1098,7 @@ public class VillageManager {
         familyEvents.keepWedding(village, time);
     }
 
-    static void clearBanns(Village village) {
+    public static void clearBanns(Village village) {
         VillageFamilyEvents.clearBanns(village);
     }
 

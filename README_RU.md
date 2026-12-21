@@ -4,7 +4,7 @@
 
 <p align="center">
   <strong>Симулятор жизни и управления поселением в Minecraft</strong><br>
-  <strong>Городской дозор · 2.0.0</strong><br>
+  <strong>Городской дозор · 2.0.1</strong><br>
   Minecraft Java 1.21.1 · NeoForge 21.1.268 · Java 21
 </p>
 
@@ -22,7 +22,7 @@
 
 ## Что изменилось по сравнению с оригиналом
 
-| Возможность | Townsfolk от Eli · 1.8.1 | Community Edition · 2.0.0 |
+| Возможность | Townsfolk от Eli · 1.8.1 | Community Edition · 2.0.1 |
 | --- | --- | --- |
 | Наём | 18 контрактов | **57 контрактов**, включая мельника, курьера, врача, судью и ещё 35 новых специалистов |
 | Жители | 24 роли | **64 роли** с учётом детей, гостей и пенсионеров |
@@ -48,7 +48,9 @@
 
 **[Сравнить игровые механики](docs/comparison/gameplay.ru.md)** · [Модели и одежда](docs/comparison/visuals.ru.md) · [Интерфейс](docs/comparison/interface.ru.md)
 
-## 2.0.0 · Городской дозор
+## 2.0.1 · Городской дозор
+
+В **2.0.1** можно распределить стражников по постам и районам на каждую смену. Жители ищут сухой путь через реку. В [разделе семей](docs/gameplay/society/families.ru.md) теперь видно, чего ждёт пара, а в [разговоре](docs/gameplay/culture/city-life.ru.md) сохраняются предыдущие реплики.
 
 ![Стражники с собакой на вечерней площади](docs/assets/screenshots/scene-patrol.png)
 
@@ -60,7 +62,7 @@
 | :---: | :---: |
 | ![Карта Северного квартала с шестью точками](docs/assets/screenshots/watch.png) | ![Проверенный план обозначен золотым пунктиром, текущий путь стражника — бирюзовым](docs/assets/screenshots/patrol-plan.png) |
 
-[Обзор обновления](docs/updates/2.0.0-the-city-watch.ru.md) · [Закупки и снабжение](docs/gameplay/security/defense.ru.md) · [Законы и суд](docs/gameplay/security/law.ru.md)
+[Обзор обновления](docs/updates/2.0.1-the-city-watch.ru.md) · [Закупки и снабжение](docs/gameplay/security/defense.ru.md) · [Законы и суд](docs/gameplay/security/law.ru.md)
 
 ## Как живёт город
 
@@ -82,7 +84,7 @@
 ## Установка
 
 1. Создайте резервную копию мира. Подготовьте Minecraft Java 1.21.1, Java 21 и NeoForge 21.1.268.
-2. Установите `townsfolk-ce-2.0.0-mc1.21.1-neoforge.jar` в папку `mods/` клиента и сервера. Оставьте одну версию Townsfolk. Русский и английский уже входят в сборку.
+2. Установите `townsfolk-ce-2.0.1-mc1.21.1-neoforge.jar` в папку `mods/` клиента и сервера. Оставьте одну версию Townsfolk. Русский и английский уже входят в сборку.
 3. В новом мире начните с ратуши, домов и источника еды. Разместите эмблемы над входами, наймите работников и проверьте доступ к кроватям, сундукам и оборудованию.
 
 [Первое поселение](docs/getting-started/first-village.ru.md) · [Сервер](docs/getting-started/multiplayer.ru.md) · [Переход со старой версии](docs/migration/2.0.0.ru.md) · [Настройки](docs/getting-started/configuration.ru.md)

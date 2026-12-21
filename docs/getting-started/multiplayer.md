@@ -1,6 +1,8 @@
 # Play together on a server
 
-For Townsfolk CE 2.0.0, use **Minecraft Java 1.21.1**, **NeoForge 21.1.268** and **Java 21**. Put `townsfolk-ce-2.0.0-mc1.21.1-neoforge.jar` in `mods/` on the server and on every joining client. Use the same build throughout, including when opening a single-player world to LAN.
+For Townsfolk CE 2.0.1, use **Minecraft Java 1.21.1**, **NeoForge 21.1.268** and **Java 21**. Put `townsfolk-ce-2.0.1-mc1.21.1-neoforge.jar` in `mods/` on the server and on every joining client. Use the same build throughout, including when opening a single-player world to LAN.
+
+The network protocol is `26-town-life`. When upgrading from 2.0.0, update the server and all clients together.
 
 ## Prepare a world
 
